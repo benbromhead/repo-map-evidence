@@ -1,0 +1,148 @@
+{
+  "fixture_id": "acme-ledger-toy-v1",
+  "repo": "acme-ledger-toy",
+  "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+  "commit_note": "Synthetic pinned snapshot revision for local reproducibility; file integrity is enforced via per-file SHA-256 digests.",
+  "encoding": "utf-8",
+  "line_ending_policy": "LF (\\n); files are checked in with LF line endings and submitted verbatim without line-ending conversion or byte-offset translation.",
+  "repo_root": "synthetic_repo",
+  "repo_map": {
+    "path": "repo_map.txt",
+    "sha256": "4c4ce6429ecad2f2de374c2099e902b8b8af3f75c3247e1a6b0567a553215653",
+    "code_points": 2574,
+    "bytes": 2638
+  },
+  "sources": [
+    {
+      "source_id": "docs/changelog.md",
+      "path": "docs/changelog.md",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "2cb60bfb7fc3f523cb0fd9c002eb3211641f4c1f001170a4aadc755c9da135c4",
+      "code_points": 630,
+      "bytes": 634,
+      "lines": 7
+    },
+    {
+      "source_id": "docs/v1/settlement_policy.md",
+      "path": "docs/v1/settlement_policy.md",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "ed414d14cde8933d38b8e98cd5ba247a86592580e513a436a9c51ac038239f9b",
+      "code_points": 450,
+      "bytes": 456,
+      "lines": 10
+    },
+    {
+      "source_id": "docs/v2/settlement_policy.md",
+      "path": "docs/v2/settlement_policy.md",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "dd798e1e68a293b4a0c91e719164d4e4fcb1979afe32e7f925ee9e69911fd75f",
+      "code_points": 917,
+      "bytes": 920,
+      "lines": 15
+    },
+    {
+      "source_id": "packages/billing_core/__init__.py",
+      "path": "packages/billing_core/__init__.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "1bc4948223faf01e865b85aef273951bf27ecd56a5ff2c09d8136eb5cbe192a8",
+      "code_points": 311,
+      "bytes": 311,
+      "lines": 12
+    },
+    {
+      "source_id": "packages/billing_core/fees.py",
+      "path": "packages/billing_core/fees.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "4275fd9390e0ca78b376ff3cb1cec3e3d33b46ebe5a3c1becad8f6a8453e4c39",
+      "code_points": 1841,
+      "bytes": 1855,
+      "lines": 44
+    },
+    {
+      "source_id": "packages/billing_core/legacy_fees.py",
+      "path": "packages/billing_core/legacy_fees.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "c0575a107c2c4d21a54b38f8c8217c85ad60de3b63c94f352674763650af549d",
+      "code_points": 594,
+      "bytes": 596,
+      "lines": 17
+    },
+    {
+      "source_id": "packages/billing_core/retry.py",
+      "path": "packages/billing_core/retry.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "7a4e0db707c2562f2316a82ba70c216cb3b3e03913d32a83e83b1c61997e12eb",
+      "code_points": 693,
+      "bytes": 693,
+      "lines": 21
+    },
+    {
+      "source_id": "packages/ledger_engine/__init__.py",
+      "path": "packages/ledger_engine/__init__.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "0c292f2fc2e2330a026a39a669d7e1ba1cbd38f1f890edf70899aa4445893f12",
+      "code_points": 510,
+      "bytes": 510,
+      "lines": 16
+    },
+    {
+      "source_id": "packages/ledger_engine/audit.py",
+      "path": "packages/ledger_engine/audit.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "2d242f21cb64a60c3967f6f6c9b36a389db0bb990b9ba05331290c48f655df87",
+      "code_points": 1114,
+      "bytes": 1114,
+      "lines": 31
+    },
+    {
+      "source_id": "packages/ledger_engine/retry.py",
+      "path": "packages/ledger_engine/retry.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "3d93945b8ddc21423d9ff2cc87f3ee629d078f4ba697f690b250d1087be91691",
+      "code_points": 900,
+      "bytes": 900,
+      "lines": 26
+    },
+    {
+      "source_id": "packages/ledger_engine/settlement.py",
+      "path": "packages/ledger_engine/settlement.py",
+      "commit": "7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7",
+      "sha256": "78a3ec64a4c4b3f8e2d9dff3327139fe5059eab0bf1b718126f2d7a2f9efb692",
+      "code_points": 1800,
+      "bytes": 1809,
+      "lines": 51
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "case_01_unique_symbol",
+      "category": "unique_symbol_lookup",
+      "question": "What tolerance threshold does verify_journal_balance use before raising ImbalancedJournalError?"
+    },
+    {
+      "case_id": "case_02_duplicated_retry_policy",
+      "category": "duplicated_symbol_disambiguation",
+      "question": "In the ledger posting path (not billing webhooks), what is the maximum retry backoff and dead-letter behavior in RetryPolicy?"
+    },
+    {
+      "case_id": "case_03_eur_settlement_cutoff",
+      "category": "versioned_doc_and_duplicated_symbol",
+      "question": "For EUR (€) settlements under the authoritative v2 ledger policy, what UTC cutoff time qualifies for T+1 finality?"
+    },
+    {
+      "case_id": "case_04_enterprise_fee_override",
+      "category": "superseded_legacy_trap",
+      "question": "Which fee override applies to legacy enterprise tier accounts in the active v2 billing schedule?"
+    },
+    {
+      "case_id": "case_05_jpy_holiday_unicode",
+      "category": "unicode_offset_integrity",
+      "question": "What holiday-calendar fallback rule applies to JPY (¥) cross-border settlement in ledger_engine?"
+    },
+    {
+      "case_id": "case_06_absent_usdc_rail",
+      "category": "abstention_no_evidence",
+      "question": "What confirmation-block count is configured for USDC stablecoin settlement finality?"
+    }
+  ]
+}

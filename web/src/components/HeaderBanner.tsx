@@ -1,0 +1,79 @@
+import { AlertTriangle, CheckCircle2, FileCode2, GitCommit, ShieldCheck } from 'lucide-react';
+import { REPLAY_DATA, TASKS_DATA } from '../data/benchmarkData';
+
+export function HeaderBanner() {
+  const shortCommit = REPLAY_DATA.fixture.commit.slice(0, 12);
+  const shortMapSha = REPLAY_DATA.fixture.repo_map_sha256.slice(0, 16);
+
+  return (
+    <header className="border-b border-slate-200 bg-white">
+      <div className="mx-auto max-w-[1400px] px-4 py-3.5 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold tracking-tight text-white">
+                <FileCode2 className="h-3.5 w-3.5 text-sky-400" />
+                repo-map-evidence
+              </span>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-[11px] font-bold tracking-wide text-amber-900"
+                data-testid="honest-status-badge"
+              >
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                SYNTHETIC FIXTURE REPLAY · EXPERIMENT · LIVE NOT RUN
+              </span>
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+              Repo-Map vs. Lexical Grep vs. Evidence Selector Explorer
+            </h1>
+            <p className="max-w-3xl text-sm text-slate-600">
+              Auditing whether an evidence selector adds value{' '}
+              <span className="italic">after</span> a coding agent already holds a token-budgeted
+              repo map — or when native grep and map-guided selective reads already win.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs text-slate-700">
+              <GitCommit className="h-3.5 w-3.5 text-slate-500" />
+              <span className="font-semibold text-slate-900">{REPLAY_DATA.fixture.repo}</span>
+              <span className="text-slate-400">@</span>
+              <span>{shortCommit}</span>
+              <span className="text-slate-300">|</span>
+              <span>{TASKS_DATA.sources.length} files · {REPLAY_DATA.fixture.n_cases} cases · LF</span>
+            </div>
+            <div
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 font-mono text-xs text-emerald-900"
+              title={`Full SHA-256: ${REPLAY_DATA.fixture.repo_map_sha256}`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              <span>shared repo_map_sha256:</span>
+              <span className="font-semibold">{shortMapSha}…</span>
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-slate-200 bg-slate-50/80 px-3 py-1.5 text-xs text-slate-600">
+          <span>
+            <strong className="font-semibold text-slate-800">Honest Scope (N = 6):</strong> Offline
+            synthetic fixture replay only. Provider tokens and USD costs are{' '}
+            <code className="rounded bg-slate-200/80 px-1 py-0.5 font-mono text-[11px] text-slate-900">
+              null
+            </code>
+            .
+          </span>
+          <span>
+            <strong className="font-semibold text-slate-800">Chars ≠ Billed Tokens:</strong> All
+            footprint metrics count exact Unicode code points, never provider billing.
+          </span>
+          <span>
+            <strong className="font-semibold text-slate-800">No Indexing Claim:</strong>{' '}
+            Experimental harness only — not a claim that Lanius indexes repositories or reduces
+            coding-agent token bills.
+          </span>
+        </div>
+      </div>
+    </header>
+  );
+}

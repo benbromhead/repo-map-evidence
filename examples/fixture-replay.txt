@@ -1,0 +1,49 @@
+=== repo-map-evidence :: repomap [SYNTHETIC FIXTURE REPLAY] ===
+Live API: not run (offline fixture replay; provider tokens and costs are null)
+Pinned repo: acme-ledger-toy @ 7d4e9a1c2b8f (cases=6, line_endings=LF)
+Shared map : repo_map.txt (sha256=4c4ce6429ecad2f2..., chars=2574; identical in map_selective_read & map_plus_selector; omitted in grep_selective_read)
+
+Arm Summary (chars are NOT billed tokens; null = unmeasured in offline replay):
+Arm                    Map?  OK     Recall  Cov    WrongV  Abst   Reads  DownChars  SelInChars  MeasTok  CostUSD 
+-----------------------------------------------------------------------------------------------------------------
+grep_selective_read    no    4/6    0.60    1.00   2       1.00   10     9870       -           null     null    
+map_selective_read     yes   5/6    1.00    1.00   1       0.00   8      25743      -           null     null    
+map_plus_selector      yes   5/6    0.80    1.00   1       1.00   8      16042      10299       null     null    
+
+Per-Case Outcomes (reads / downstream_chars / outcome):
+  case_01_unique_symbol:
+    grep_selective_read : correct_evidence           reads=1 down_chars=1114
+    map_selective_read  : correct_evidence           reads=1 down_chars=3688
+    map_plus_selector   : correct_evidence           reads=1 down_chars=2710 sel_in_chars=1114
+  case_02_duplicated_retry_policy:
+    grep_selective_read : correct_evidence           reads=2 down_chars=1530
+    map_selective_read  : correct_evidence           reads=1 down_chars=3474
+    map_plus_selector   : correct_evidence           reads=1 down_chars=2718 sel_in_chars=900
+  case_03_eur_settlement_cutoff:
+    grep_selective_read : wrong_evidence_valid_span  reads=2 down_chars=1080
+    map_selective_read  : correct_evidence           reads=1 down_chars=4374
+    map_plus_selector   : correct_evidence           reads=1 down_chars=2650 sel_in_chars=1800
+  case_04_enterprise_fee_override:
+    grep_selective_read : correct_evidence           reads=2 down_chars=2758
+    map_selective_read  : correct_evidence           reads=2 down_chars=5009
+    map_plus_selector   : wrong_evidence_valid_span  reads=2 down_chars=2646 sel_in_chars=2435
+  case_05_jpy_holiday_unicode:
+    grep_selective_read : wrong_evidence_valid_span  reads=2 down_chars=2758
+    map_selective_read  : correct_evidence           reads=1 down_chars=4374
+    map_plus_selector   : correct_evidence           reads=1 down_chars=2744 sel_in_chars=1800
+  case_06_absent_usdc_rail:
+    grep_selective_read : correct_abstention         reads=1 down_chars=630
+    map_selective_read  : wrong_evidence_valid_span  reads=2 down_chars=4824
+    map_plus_selector   : correct_abstention         reads=2 down_chars=2574 sel_in_chars=2250
+
+Sample Verified Receipt (Success — Unicode code-point offsets):
+  case=case_05_jpy_holiday_unicode arm=map_plus_selector valid_span=True right_evidence=True outcome=correct_evidence
+  path=packages/ledger_engine/settlement.py commit=7d4e9a1c2b8f sha256=78a3ec64a4c4b3f8...
+  code_points=[643, 813) lines=L22-L23
+  quote='- JPY (¥): cross-border transfers settle T+2; when Tokyo bank holidays collide,\n      fallback rolls forward to the next joint Tokyo+UTC clearing business day (BOJ-NEXT).'
+
+Sample Failure Receipt (Valid slice != Right evidence):
+  case=case_04_enterprise_fee_override arm=map_plus_selector valid_span=True right_evidence=False outcome=wrong_evidence_valid_span
+  path=packages/billing_core/legacy_fees.py commit=7d4e9a1c2b8f sha256=c0575a107c2c4d21...
+  code_points=[183, 255) lines=L7-L7
+  quote='Deprecated v1 archive — legacy enterprise tier override: 0.15% (15 bps).'

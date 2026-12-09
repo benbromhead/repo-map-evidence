@@ -1,0 +1,122 @@
+{
+  "replay_label": "synthetic_fixture_replay",
+  "live_api_run": false,
+  "disclaimer": "Synthetic fixture replay modelling the Lanius POST /v1/extract response schema for offline harness verification. Not live model output; billing and provider token fields are intentionally null.",
+  "model": "synthetic-fixture-replay",
+  "version": "fixture-v1",
+  "cases": {
+    "case_01_unique_symbol": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.96,
+      "spans": [
+        {
+          "source_id": "packages/ledger_engine/audit.py",
+          "start": 557,
+          "end": 693,
+          "text": "verify_journal_balance enforces strict zero tolerance (0 minor units);\n    any non-zero delta raises ImbalancedJournalError immediately.",
+          "score": 0.96
+        }
+      ],
+      "billing": null,
+      "diagnostics": {
+        "latency_ms": null,
+        "windows": 1,
+        "windows_left_out": 0
+      }
+    },
+    "case_02_duplicated_retry_policy": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.94,
+      "spans": [
+        {
+          "source_id": "packages/ledger_engine/retry.py",
+          "start": 571,
+          "end": 715,
+          "text": "After 5 failed attempts (45s max backoff), the entry routes to\n    `ledger_dead_letter_queue` and freezes the posting batch for operator review.",
+          "score": 0.94
+        }
+      ],
+      "billing": null,
+      "diagnostics": {
+        "latency_ms": null,
+        "windows": 1,
+        "windows_left_out": 0
+      }
+    },
+    "case_03_eur_settlement_cutoff": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.93,
+      "spans": [
+        {
+          "source_id": "packages/ledger_engine/settlement.py",
+          "start": 562,
+          "end": 638,
+          "text": "- EUR (€): submissions before 16:00 UTC qualify for T+1 finality on TARGET2.",
+          "score": 0.93
+        }
+      ],
+      "billing": null,
+      "diagnostics": {
+        "latency_ms": null,
+        "windows": 1,
+        "windows_left_out": 0
+      }
+    },
+    "case_04_enterprise_fee_override": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.78,
+      "note": "Intentional failure-condition replay: valid verbatim slice from deprecated legacy_fees.py that fails right_evidence.",
+      "spans": [
+        {
+          "source_id": "packages/billing_core/legacy_fees.py",
+          "start": 183,
+          "end": 255,
+          "text": "Deprecated v1 archive — legacy enterprise tier override: 0.15% (15 bps).",
+          "score": 0.78
+        }
+      ],
+      "billing": null,
+      "diagnostics": {
+        "latency_ms": null,
+        "windows": 1,
+        "windows_left_out": 0
+      }
+    },
+    "case_05_jpy_holiday_unicode": {
+      "status": "answered",
+      "uncertain": false,
+      "confidence": 0.95,
+      "spans": [
+        {
+          "source_id": "packages/ledger_engine/settlement.py",
+          "start": 643,
+          "end": 813,
+          "text": "- JPY (¥): cross-border transfers settle T+2; when Tokyo bank holidays collide,\n      fallback rolls forward to the next joint Tokyo+UTC clearing business day (BOJ-NEXT).",
+          "score": 0.95
+        }
+      ],
+      "billing": null,
+      "diagnostics": {
+        "latency_ms": null,
+        "windows": 1,
+        "windows_left_out": 0
+      }
+    },
+    "case_06_absent_usdc_rail": {
+      "status": "insufficient",
+      "uncertain": true,
+      "confidence": 0.08,
+      "spans": [],
+      "billing": null,
+      "diagnostics": {
+        "latency_ms": null,
+        "windows": 1,
+        "windows_left_out": 0
+      }
+    }
+  }
+}

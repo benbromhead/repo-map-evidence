@@ -1,0 +1,53 @@
+# Token-Budgeted Tree-sitter-Style Repo Map
+# Repo: acme-ledger-toy @ 7d4e9a1c2b8f5031e6a4c9d0b7e2f1a8c3d5e6f7
+# Format: static checked-in symbol/header outline shared verbatim across map arms
+
+packages/billing_core/__init__.py:
+│ exports: FeeSchedule, RetryPolicy, compute_settlement_window, resolve_fee_schedule, schedule_retry
+
+packages/billing_core/fees.py:
+│ class FeeSchedule(region: str, tier: str, basis_points: int, currency_symbol: str)
+│ ACTIVE_ENTERPRISE_RULE  # active v2 billing — legacy enterprise overrides removed
+│ def resolve_fee_schedule(region: str, tier: str) -> FeeSchedule
+│ def compute_settlement_window(currency: str, holiday_calendar: str = "TARGET2") -> str  # advisory estimate only
+
+packages/billing_core/legacy_fees.py:
+│ DEPRECATED_NOTE  # deprecated v1 archive (inactive in v2)
+│ def resolve_fee_schedule_v1(region: str, tier: str) -> int
+
+packages/billing_core/retry.py:
+│ class RetryPolicy  # billing webhook retries (max_attempts=3, max_backoff_seconds=15)
+│ def schedule_retry(attempt: int, policy: RetryPolicy) -> int | None
+
+packages/ledger_engine/__init__.py:
+│ exports: ImbalancedJournalError, LedgerReceipt, RetryPolicy, SettlementWindow, apply_cutoff_override, compute_posting_backoff, compute_settlement_window, verify_journal_balance
+
+packages/ledger_engine/audit.py:
+│ JOURNAL_TOLERANCE_MINOR_UNITS
+│ class ImbalancedJournalError(ValueError)
+│ class LedgerReceipt(batch_id: str, entry_count: int, net_delta_minor_units: int)
+│ def verify_journal_balance(entries: list[tuple[int, int]], batch_id: str = "batch-0") -> LedgerReceipt
+
+packages/ledger_engine/retry.py:
+│ class RetryPolicy  # authoritative ledger posting retries (max_attempts=5, max_backoff_seconds=45, dead-letter queue)
+│ def compute_posting_backoff(attempt: int, policy: RetryPolicy) -> int | None
+
+packages/ledger_engine/settlement.py:
+│ class SettlementWindow(currency: str, cutoff_utc: str, business_days: int, holiday_fallback: str)
+│ def compute_settlement_window(currency: str, holiday_calendar: str = "TARGET2") -> SettlementWindow  # authoritative v2 finality
+│ def apply_cutoff_override(region: str, cutoff_utc: str) -> dict[str, str]
+
+docs/v1/settlement_policy.md:
+│ # Settlement Policy v1 (Superseded)
+│ ## EUR (€) Finality — Legacy v1 Rule
+│ ## Legacy Enterprise Fees
+
+docs/v2/settlement_policy.md:
+│ # Settlement Policy v2 (Active)
+│ ## Authoritative Implementation
+│ ## Currency Rules
+│ ## Enterprise Fee Schedule
+
+docs/changelog.md:
+│ # Changelog — acme-ledger-toy
+│ ## v2.0.0 (2025-09-01)  # fiat rails EUR/JPY/USD only; no stablecoin/crypto rail
