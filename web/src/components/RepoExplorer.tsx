@@ -160,19 +160,12 @@ export function RepoExplorer({
 
   const activeSpanVerification = useMemo(() => {
     if (!activeFile || !activeSpan || activeSpan.path !== activeFile.path) return null;
-    const verification = verifyCodePointSpan(
+    return verifyCodePointSpan(
       activeFile.content,
       activeSpan.start,
       activeSpan.end,
       activeSpan.quotedText,
     );
-    const prefixCps = Array.from(activeFile.content).slice(0, activeSpan.start).join('');
-    const prefixUtf8Bytes = new TextEncoder().encode(prefixCps).length;
-    return {
-      ...verification,
-      prefixUtf8Bytes,
-      byteDrift: prefixUtf8Bytes - activeSpan.start,
-    };
   }, [activeFile, activeSpan]);
 
   function handleGrepMatchClick(match: GrepMatch) {
@@ -210,13 +203,12 @@ export function RepoExplorer({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-base font-bold tracking-tight text-slate-900">
-            4. Synthetic Repo, Shared Repo-Map &amp; Live Lexical Grep Explorer
+            4. Synthetic Repo, Shared Repo Map &amp; Interactive Grep Explorer
           </h2>
           <p className="text-xs text-slate-600">
             Browse <code className="font-mono text-slate-800">repo_map.txt</code> and all 11
-            synthetic repo files, inspect clickable code-point spans verified via{' '}
-            <code className="font-mono text-slate-800">Array.from(text)</code>, or run live
-            in-browser lexical grep.
+            repository files, jump straight to cited lines from each arm, or run live in-browser{' '}
+            <code className="font-mono text-slate-800">grep</code>.
           </p>
         </div>
       </div>
@@ -336,7 +328,7 @@ export function RepoExplorer({
                   >
                     <span className="shrink-0 font-semibold text-indigo-700">{m.path}</span>
                     <span className="shrink-0 rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] text-slate-700">
-                      L{m.lineNumber} · [{m.startCp}, {m.endCp})
+                      L{m.lineNumber}
                     </span>
                     <span className="truncate text-slate-700">{m.lineText.trim()}</span>
                   </button>
@@ -379,7 +371,7 @@ export function RepoExplorer({
                   repo_map.txt
                 </span>
                 <span className="font-mono text-[10px] text-slate-500">
-                  {TASKS_DATA.repo_map.code_points.toLocaleString()} cp
+                  {TASKS_DATA.repo_map.code_points.toLocaleString()} ch
                 </span>
               </button>
             </div>
@@ -398,7 +390,6 @@ export function RepoExplorer({
                       const shortName = file.path.slice(group.dir.length + 1);
                       const isDecoy = activeCaseGold?.decoy_paths.includes(file.path) ?? false;
                       const isCited = citedPathsInCase.has(file.path);
-                      const byteDelta = file.utf8ByteLength - file.codePointCount;
 
                       return (
                         <button
@@ -435,18 +426,8 @@ export function RepoExplorer({
                           </div>
                           <div className="flex items-center justify-between pl-5 font-mono text-[10px] text-slate-500">
                             <span>
-                              {file.lines}L · {file.codePointCount} cp
+                              {file.lines}L · {file.codePointCount.toLocaleString()} chars
                             </span>
-                            {byteDelta > 0 ? (
-                              <span
-                                className="rounded bg-violet-50 px-1 text-violet-700 font-semibold"
-                                title={`UTF-8 bytes (${file.utf8ByteLength}) > Unicode code points (${file.codePointCount}): ${file.nonAsciiChars.join(' ')}`}
-                              >
-                                +{byteDelta}B UTF-8
-                              </span>
-                            ) : (
-                              <span>ASCII</span>
-                            )}
                           </div>
                         </button>
                       );
@@ -473,8 +454,7 @@ export function RepoExplorer({
                   </span>
                 </div>
                 <div className="font-mono text-[11px] text-slate-500">
-                  {TASKS_DATA.repo_map.code_points.toLocaleString()} code points ·{' '}
-                  {TASKS_DATA.repo_map.bytes.toLocaleString()} UTF-8 bytes · Click any file path to
+                  {TASKS_DATA.repo_map.code_points.toLocaleString()} chars · Click any file path to
                   open
                 </div>
               </div>
@@ -526,16 +506,9 @@ export function RepoExplorer({
                   >
                     sha256: {activeFile.sha256.slice(0, 14)}…
                   </span>
-                  {activeFile.nonAsciiChars.length > 0 && (
-                    <span className="rounded border border-violet-200 bg-violet-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-violet-800">
-                      Unicode: {activeFile.nonAsciiChars.join(' ')} (+
-                      {activeFile.utf8ByteLength - activeFile.codePointCount} B vs cp)
-                    </span>
-                  )}
                 </div>
                 <div className="font-mono text-[11px] text-slate-500">
-                  {activeFile.lines} lines · {activeFile.codePointCount.toLocaleString()} cp ·{' '}
-                  {activeFile.utf8ByteLength.toLocaleString()} B
+                  {activeFile.lines} lines · {activeFile.codePointCount.toLocaleString()} chars
                 </div>
               </div>
 
@@ -544,7 +517,7 @@ export function RepoExplorer({
                 <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-4 py-2.5">
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600">
                     <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-                    Clickable Spans:
+                    Cited Lines:
                   </span>
                   {fileSpans.map((sp) => {
                     const isSelected = activeSpan?.id === sp.id;
@@ -567,13 +540,13 @@ export function RepoExplorer({
                         onClick={() => onSelectSpan(sp)}
                         className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors ${pillTone}`}
                       >
-                        {sp.label} [{sp.start}, {sp.end})
+                        {sp.label} (L{sp.startLine}–L{sp.endLine})
                       </button>
                     );
                   })}
                   {activeSpan && activeSpan.kind === 'grep' && activeSpan.path === activeFile.path && (
                     <span className="rounded-md border border-indigo-600 bg-indigo-600 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
-                      {activeSpan.label} [{activeSpan.start}, {activeSpan.end})
+                      {activeSpan.label}
                     </span>
                   )}
                   {activeSpan && (
@@ -588,7 +561,7 @@ export function RepoExplorer({
                 </div>
               )}
 
-              {/* Live Array.from(text) Verification Strip */}
+              {/* Active Citation Verification Strip */}
               {activeSpan && activeSpan.path === activeFile.path && activeSpanVerification && (
                 <div
                   className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 font-mono text-[11px] ${
@@ -600,26 +573,15 @@ export function RepoExplorer({
                   <div className="flex flex-wrap items-center gap-2">
                     <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                     <span className="font-bold">
-                      Array.from(text).slice({activeSpan.start}, {activeSpan.end}).join(&apos;&apos;)
-                      === quote:{' '}
-                      {activeSpanVerification.valid ? 'PASS ✓' : 'FAIL'}
-                    </span>
-                    <span className="text-slate-600">
-                      (L{activeSpanVerification.startLine}–L{activeSpanVerification.endLine})
+                      {activeSpan.label} · L{activeSpanVerification.startLine}–L
+                      {activeSpanVerification.endLine}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-[10px]">
-                    {activeSpanVerification.byteDrift > 0 ? (
-                      <span className="rounded bg-violet-100 px-1.5 py-0.5 font-semibold text-violet-900">
-                        UTF-8 byte start={activeSpanVerification.prefixUtf8Bytes} (+
-                        {activeSpanVerification.byteDrift}B drift vs code_point {activeSpan.start})
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-emerald-800">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Exact code-point match
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1 text-emerald-800">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {activeSpanVerification.valid ? 'Quote verified in source file' : 'Quote mismatch'}
+                    </span>
                   </div>
                 </div>
               )}

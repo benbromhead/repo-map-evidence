@@ -16,7 +16,7 @@ import type { ArmId, HighlightSpan, ReplayPayload, ReportMode } from './types';
 function getInitialSpan(data: ReplayPayload): HighlightSpan | null {
   const spans = getAllSpansForFile('packages/ledger_engine/settlement.py', data);
   return (
-    spans.find((s) => s.caseId === 'case_05_jpy_holiday_unicode' && s.arm === 'map_plus_selector') ??
+    spans.find((s) => s.caseId === 'case_03_eur_settlement_cutoff' && s.arm === 'map_plus_selector') ??
     spans[0] ??
     null
   );
@@ -24,7 +24,7 @@ function getInitialSpan(data: ReplayPayload): HighlightSpan | null {
 
 export function App() {
   const [reportMode, setReportMode] = useState<ReportMode>('live');
-  const [selectedCaseId, setSelectedCaseId] = useState<string>('case_05_jpy_holiday_unicode');
+  const [selectedCaseId, setSelectedCaseId] = useState<string>('case_03_eur_settlement_cutoff');
   const [selectedArm, setSelectedArm] = useState<ArmId>('map_plus_selector');
   const [activeView, setActiveView] = useState<string>('packages/ledger_engine/settlement.py');
   const [activeSpan, setActiveSpan] = useState<HighlightSpan | null>(() =>

@@ -59,7 +59,7 @@ function outcomeBadge(outcome: OutcomeType) {
     };
   }
   return {
-    label: 'Wrong (Valid)',
+    label: 'Wrong Lines',
     classes: 'bg-rose-50 text-rose-800 border-rose-200',
     icon: <XCircle className="h-3.5 w-3.5 text-rose-600" />,
   };
@@ -127,8 +127,8 @@ export function ChartsSection({
             2. Context Footprint &amp; Per-Case Outcomes
           </h2>
           <p className="text-[11px] text-slate-600">
-            Downstream reads, shared repo map overhead, and selector inputs are plotted separately
-            in Unicode code points (never equated to billed tokens).
+            Downstream reads, shared repo map overhead, and extra lookup inputs are plotted
+            separately in characters (never equated to billed tokens).
           </p>
         </div>
       </div>
@@ -140,7 +140,7 @@ export function ChartsSection({
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <div>
                 <h3 className="text-xs font-bold text-slate-900">
-                  Context Footprint Breakdown (Unicode Chars)
+                  Context Footprint Breakdown (Characters)
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   {footprintScope === 'aggregate'
@@ -232,7 +232,7 @@ export function ChartsSection({
                   />
                   <Bar
                     dataKey="selectorInputChars"
-                    name="Selector Input Chars"
+                    name="osp-gen1 Input Chars"
                     stackId="selector"
                     fill="#f59e0b"
                     radius={[4, 4, 0, 0]}
@@ -249,9 +249,9 @@ export function ChartsSection({
               <strong>Accounting note:</strong> In{' '}
               <code className="font-mono text-slate-800">map_plus_selector</code>, downstream
               context shrinks from {mapSummary.total_downstream_context_chars.toLocaleString()} to{' '}
-              {selSummary.total_downstream_context_chars.toLocaleString()} chars, while the
-              selector reads {selSummary.total_selector_input_chars?.toLocaleString() ?? '0'} input
-              chars.{' '}
+              {selSummary.total_downstream_context_chars.toLocaleString()} chars, while the extra{' '}
+              <code className="font-mono text-slate-800">osp-gen1</code> lookup step reads{' '}
+              {selSummary.total_selector_input_chars?.toLocaleString() ?? '0'} input chars.{' '}
               {reportMode === 'live' && selSummary.total_measured_tokens !== null ? (
                 <>
                   Measured live usage:{' '}
@@ -339,7 +339,7 @@ export function ChartsSection({
                   />
                   <Bar
                     dataKey="selectorReads"
-                    name="Map + Selector"
+                    name="Map + osp-gen1"
                     fill="#4f46e5"
                     radius={[3, 3, 0, 0]}
                     isAnimationActive={false}

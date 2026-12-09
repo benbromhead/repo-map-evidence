@@ -76,12 +76,14 @@ export function HeaderBanner({
               </div>
             </div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-              Repo-Map vs. Lexical Grep vs. Evidence Selector Explorer
+              Does an Extra <code className="font-mono text-indigo-700">osp-gen1</code> Lookup Beat Grep or Mapped File Reads?
             </h1>
             <p className="max-w-3xl text-sm text-slate-600">
-              Auditing whether an evidence selector adds value{' '}
-              <span className="italic">after</span> a coding agent already holds a token-budgeted
-              repo map — or when native grep and map-guided selective reads already win.
+              A practical coding-agent benchmark: if your agent already holds a compact repo map,
+              does adding an extra <code className="font-mono text-slate-800">osp-gen1</code>{' '}
+              lookup step save file reads or improve answers — or do simple{' '}
+              <code className="font-mono text-slate-800">grep</code> and reading mapped files
+              directly already win?
             </p>
           </div>
 
@@ -115,7 +117,7 @@ export function HeaderBanner({
                 {selSummary.total_measured_cost_usd?.toFixed(6) ?? '—'} ·{' '}
                 {selSummary.provider_latency_ms_total?.toFixed(1) ?? '—'} ms provider
               </code>{' '}
-              (honest 3/6 on selector vs 4/6 grep &amp; 5/6 map+read).
+              (honest 3/6 on extra lookup vs 4/6 grep &amp; 5/6 map+read).
             </span>
           ) : (
             <span>
@@ -128,13 +130,12 @@ export function HeaderBanner({
             </span>
           )}
           <span>
-            <strong className="font-semibold text-slate-800">Chars ≠ Billed Tokens:</strong> All
-            footprint metrics count exact Unicode code points, never provider billing.
+            <strong className="font-semibold text-slate-800">Chars ≠ Billed Tokens:</strong>{' '}
+            Context sizes count raw characters passed downstream, never provider billing.
           </span>
           <span>
-            <strong className="font-semibold text-slate-800">No Indexing Claim:</strong>{' '}
-            Experimental harness only — not a claim that Lanius indexes repositories or reduces
-            coding-agent token bills.
+            <strong className="font-semibold text-slate-800">Honest Baselines:</strong>{' '}
+            Simple grep and direct mapped reads win several tasks with zero API calls.
           </span>
         </div>
       </div>

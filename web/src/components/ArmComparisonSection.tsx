@@ -178,7 +178,7 @@ export function ArmComparisonSection({ data, reportMode }: ArmComparisonProps) {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">Selector Input / Tokens / Cost</span>
+                    <span className="text-slate-600">Lookup Input / Tokens / Cost</span>
                     <span className="font-mono tabular-nums text-slate-600">
                       <strong className="text-amber-800">
                         {summary.total_selector_input_chars !== null
@@ -207,11 +207,11 @@ export function ArmComparisonSection({ data, reportMode }: ArmComparisonProps) {
                       <strong className="font-mono text-rose-700">
                         {summary.wrong_evidence_valid_span_count}
                       </strong>{' '}
-                      wrong valid span{summary.wrong_evidence_valid_span_count > 1 ? 's' : ''}
+                      wrong citation{summary.wrong_evidence_valid_span_count > 1 ? 's' : ''}
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />0 wrong spans
+                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />0 wrong citations
                     </>
                   )}
                 </span>
@@ -235,8 +235,8 @@ export function SpotlightSection({
       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
         <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
         {reportMode === 'live'
-          ? 'Live osp-gen1 Findings: Wins, Abstention & Honest Failure Modes'
-          : 'Spotlight Findings: Where Cheaper Baselines Win & Selector Failure Mode'}
+          ? 'Live Findings: Where Grep & Mapped Reads Win vs. Where osp-gen1 Helps'
+          : 'Spotlight Findings: Where Simple Baselines Win & Decoy Failure Modes'}
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {items.map((item) => {

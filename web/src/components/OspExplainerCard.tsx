@@ -39,7 +39,7 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
             How <code className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-indigo-800">osp-gen1</code> is used
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Plain-English flow for the <code className="font-mono text-slate-800">map_plus_selector</code> arm, paired with real measured metrics from{' '}
+            Plain-English flow for the extra <code className="font-mono text-slate-800">osp-gen1</code> lookup step (<code className="font-mono text-slate-800">map_plus_selector</code>), paired with real measured metrics from{' '}
             <code className="font-mono text-slate-800">examples/live_osp_gen1_report.json</code>.
           </p>
         </div>
@@ -79,7 +79,7 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
             <ArrowRight className="hidden h-4 w-4 text-indigo-400 md:block" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            With <code className="font-mono text-indigo-900">return_evidence=true</code>, <code className="font-mono text-indigo-900">osp-gen1</code> extracts exact character offsets (<code className="font-mono text-indigo-900">[start, end)</code>) and quotes — or abstains when unsupported.
+            With <code className="font-mono text-indigo-900">return_evidence=true</code>, <code className="font-mono text-indigo-900">osp-gen1</code> pulls out the relevant code lines that answer the question — or abstains when the repo has no answer.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
             Verified Result
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            Every span is sliced locally against the source file and compared honestly against local grep and map-guided reads so both wins and misses stay visible.
+            Every cited excerpt is checked against the source file and compared honestly against simple grep and direct mapped reads so both wins and misses stay visible.
           </p>
         </div>
       </div>
@@ -105,7 +105,7 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
           </span>
           <span className="text-[11px] text-slate-500">
             Downstream: <strong className="font-mono text-slate-700">{sel.total_downstream_context_chars.toLocaleString()}</strong> chars (vs {mapRead.total_downstream_context_chars.toLocaleString()} map+read) +{' '}
-            <strong className="font-mono text-slate-700">{sel.total_selector_input_chars?.toLocaleString() ?? '—'}</strong> selector input chars · Chars ≠ downstream LLM tokens
+            <strong className="font-mono text-slate-700">{sel.total_selector_input_chars?.toLocaleString() ?? '—'}</strong> lookup input chars · Chars ≠ downstream LLM tokens
           </span>
         </div>
 
@@ -127,12 +127,12 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Valid Spans</div>
+            <div className="text-[11px] font-medium text-slate-500">Verified Citations</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-emerald-700">
               {validSpans}/{emittedSpans} ({validSpanPct}%)
             </div>
             <div className="text-[10px] text-slate-500">
-              {sel.invalid_span_count} invalid · {sel.correct_abstention_count} clean abstain
+              {sel.invalid_span_count} mismatched · {sel.correct_abstention_count} clean abstain
             </div>
           </div>
 

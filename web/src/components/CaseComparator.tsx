@@ -34,18 +34,23 @@ function outcomeStyle(outcome: OutcomeType): { label: string; classes: string } 
   switch (outcome) {
     case 'correct_evidence':
       return {
-        label: 'correct_evidence',
+        label: 'Correct Answer',
         classes: 'border-emerald-200 bg-emerald-50 text-emerald-800',
       };
     case 'correct_abstention':
       return {
-        label: 'correct_abstention',
+        label: 'Clean Abstention',
         classes: 'border-sky-200 bg-sky-50 text-sky-800',
       };
     case 'wrong_evidence_valid_span':
       return {
-        label: 'wrong_evidence_valid_span',
+        label: 'Wrong Lines Cited',
         classes: 'border-rose-200 bg-rose-50 text-rose-800',
+      };
+    case 'false_abstention':
+      return {
+        label: 'False Abstention',
+        classes: 'border-amber-200 bg-amber-50 text-amber-800',
       };
     default:
       return {
@@ -103,12 +108,11 @@ export function CaseComparator({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-base font-bold tracking-tight text-slate-900">
-            3. Per-Case Arm &amp; Evidence Receipt Inspector
+            3. Per-Case Arm &amp; Cited Lines Inspector
           </h2>
           <p className="text-xs text-slate-600">
-            Compare exact files read, code-point evidence receipts (re-verified in-browser via{' '}
-            <code className="font-mono text-slate-800">Array.from(text)</code>), and separated
-            validity vs. correctness outcomes.
+            Compare which files each approach opened, the exact lines cited back to the agent, and
+            whether those lines actually answered the question.
           </p>
         </div>
       </div>
@@ -248,7 +252,7 @@ export function CaseComparator({
                           : 'border-rose-200 bg-rose-50 text-rose-800'
                     }`}
                   >
-                    valid_span={String(row.valid_span)}
+                    quote_verified={String(row.valid_span)}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
@@ -257,7 +261,7 @@ export function CaseComparator({
                         : 'border-slate-200 bg-slate-50 text-slate-600'
                     }`}
                   >
-                    right_evidence={String(row.right_evidence)}
+                    answered={String(row.right_evidence)}
                   </span>
                   <span
                     className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
@@ -287,7 +291,7 @@ export function CaseComparator({
                     Map {row.repo_map_chars.toLocaleString()} + Read {readOnlyChars.toLocaleString()}
                   </div>
                   <div>
-                    <span className="text-slate-500">SelIn: </span>
+                    <span className="text-slate-500">LookupIn: </span>
                     <strong className="text-amber-800">
                       {row.selector_input_chars !== null
                         ? row.selector_input_chars.toLocaleString()
@@ -349,8 +353,7 @@ export function CaseComparator({
                           <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px]">
                             <span className="font-bold text-slate-800">{receipt.path}</span>
                             <span className="text-slate-600">
-                              L{receipt.start_line}–L{receipt.end_line} · [{receipt.start},{' '}
-                              {receipt.end})
+                              L{receipt.start_line}–L{receipt.end_line}
                             </span>
                           </div>
                           <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-words rounded border border-slate-200/80 bg-white p-2 font-mono text-[11px] leading-relaxed text-slate-800">
@@ -361,7 +364,7 @@ export function CaseComparator({
                               {browserCheck?.valid ? (
                                 <>
                                   <ShieldCheck className="h-3.5 w-3.5" />
-                                  Array.from(text) Verified
+                                  Verified in source
                                 </>
                               ) : (
                                 <>
@@ -377,7 +380,7 @@ export function CaseComparator({
                               }
                               className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 transition-colors"
                             >
-                              Highlight Span
+                              Show in File
                               <ExternalLink className="h-3 w-3" />
                             </button>
                           </div>
@@ -389,7 +392,7 @@ export function CaseComparator({
                   <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50/60 p-3 text-xs text-sky-900">
                     <MinusCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                     <div>
-                      <div className="font-semibold">Abstained (0 receipts emitted)</div>
+                      <div className="font-semibold">Abstained (no lines cited)</div>
                       <p className="mt-0.5 text-[11px] text-sky-800">
                         {row.outcome === 'correct_abstention'
                           ? 'Correctly withheld citation because no authoritative evidence exists in the repo.'

@@ -189,14 +189,14 @@ export const ARM_META: Record<
   map_plus_selector: {
     id: 'map_plus_selector',
     label: 'map_plus_selector',
-    shortLabel: 'Map + Selector',
-    subtitle: 'Identical repo_map.txt + evidence selector',
+    shortLabel: 'Map + osp-gen1',
+    subtitle: 'Shared repo_map.txt + extra osp-gen1 lookup step',
     usesMap: true,
     accentColor: '#4f46e5',
     badgeClasses: 'bg-indigo-50 text-indigo-900 border-indigo-200',
     borderClasses: 'border-indigo-300',
     description:
-      'Uses identical repo_map.txt checksum. Narrows downstream context while tracking selector input characters and live billing separately.',
+      'Uses identical repo_map.txt outline, then runs an extra osp-gen1 lookup pass on shortlisted files to narrow downstream context while tracking API tokens and cost separately.',
   },
 };
 
@@ -229,12 +229,12 @@ export const SPOTLIGHT_ITEMS: SpotlightItem[] = [
     id: 'spot-case-04',
     caseId: 'case_04_enterprise_fee_override',
     arm: 'map_plus_selector',
-    tag: 'VALID SLICE ≠ RIGHT EVIDENCE',
+    tag: 'MAPPED READS BEAT DECOY',
     tagStyle: 'rose',
-    title: 'case_04_enterprise_fee_override: Map read beats selector decoy trap',
+    title: 'case_04_enterprise_fee_override: Mapped read beats deprecated-file decoy',
     summary:
-      'map_selective_read & grep retrieve active v2 rule (25 bps in fees.py). map_plus_selector synthetic replay cites deprecated legacy_fees.py (15 bps): valid_span=true, right_evidence=false.',
-    metricHighlight: 'legacy_fees.py [183, 255) · decoy failure',
+      'map_selective_read & grep retrieve the active v2 rule (25 bps in fees.py). The fixture replay quotes deprecated legacy_fees.py (15 bps) instead — a real quote from the wrong file.',
+    metricHighlight: 'legacy_fees.py L8–L10 · decoy failure',
     targetFile: 'packages/billing_core/legacy_fees.py',
   },
   {
@@ -256,11 +256,11 @@ export const LIVE_SPOTLIGHT_ITEMS: SpotlightItem[] = [
     id: 'live-spot-case-03',
     caseId: 'case_03_eur_settlement_cutoff',
     arm: 'map_plus_selector',
-    tag: 'LIVE SELECTOR WIN (EUR v2)',
+    tag: 'LIVE LOOKUP WIN (EUR v2)',
     tagStyle: 'emerald',
-    title: 'case_03_eur_settlement_cutoff: osp-gen1 beats grep on v2 implementation',
+    title: 'case_03_eur_settlement_cutoff: osp-gen1 finds v2 cutoff where grep hits changelog',
     summary:
-      'grep_selective_read cites docs/changelog.md (wrong_evidence). Live osp-gen1 localizes exact "16:00 UTC" on settlement.py L30 while trimming downstream context from 4,374 to 2,583 chars.',
+      'grep_selective_read cites docs/changelog.md (wrong lines). Live osp-gen1 pinpoints "16:00 UTC" on settlement.py L30 while trimming downstream context from 4,374 to 2,583 chars.',
     metricHighlight: 'settlement.py L30 · 494 tok · $0.000015',
     targetFile: 'packages/ledger_engine/settlement.py',
   },
@@ -268,12 +268,12 @@ export const LIVE_SPOTLIGHT_ITEMS: SpotlightItem[] = [
     id: 'live-spot-case-04',
     caseId: 'case_04_enterprise_fee_override',
     arm: 'map_plus_selector',
-    tag: 'HONEST LIVE MISS (EMPTY STATUS)',
+    tag: 'MAPPED READS WIN (HONEST MISS)',
     tagStyle: 'rose',
-    title: 'case_04_enterprise_fee_override: Map+Read wins; osp-gen1 returns status="empty"',
+    title: 'case_04_enterprise_fee_override: Map+Read wins; osp-gen1 returns empty',
     summary:
-      'Because v2 removed legacy enterprise overrides, live osp-gen1 reports status="empty" (false_abstention). Deterministic map_selective_read and grep cite ACTIVE_ENTERPRISE_RULE directly.',
-    metricHighlight: 'osp-gen1: false_abstention · Map+Read: correct',
+      'Because v2 removed legacy enterprise overrides, live osp-gen1 returns empty (false abstention). Reading mapped files directly and grep both cite ACTIVE_ENTERPRISE_RULE.',
+    metricHighlight: 'osp-gen1: false abstention · Map+Read: correct',
     targetFile: 'packages/billing_core/fees.py',
   },
   {
@@ -284,7 +284,7 @@ export const LIVE_SPOTLIGHT_ITEMS: SpotlightItem[] = [
     tagStyle: 'amber',
     title: 'case_06_absent_usdc_rail: Grep & osp-gen1 abstain; Map+Read misfires',
     summary:
-      'USDC stablecoin rail does not exist. map_selective_read falsely cites settlement.py; grep (630 chars) and live osp-gen1 (636 tok, $0.000019) both abstain cleanly.',
+      'USDC stablecoin rail does not exist. map_selective_read falsely cites settlement.py; simple grep (630 chars) and live osp-gen1 (636 tok, $0.000019) both abstain cleanly.',
     metricHighlight: 'osp-gen1 & Grep: Abstain ✓ · Map+Read: wrong',
     targetFile: 'packages/ledger_engine/settlement.py',
   },
@@ -295,7 +295,7 @@ export const CASE_SHORT_LABELS: Record<string, string> = {
   case_02_duplicated_retry_policy: 'C2: Dup RetryPolicy',
   case_03_eur_settlement_cutoff: 'C3: EUR v2 Cutoff',
   case_04_enterprise_fee_override: 'C4: Legacy Fee Trap',
-  case_05_jpy_holiday_unicode: 'C5: JPY Unicode',
+  case_05_jpy_holiday_unicode: 'C5: JPY Holiday',
   case_06_absent_usdc_rail: 'C6: Absent USDC',
 };
 
@@ -466,6 +466,6 @@ export const GREP_PRESETS: Array<{ label: string; query: string; note: string }>
   { label: 'RetryPolicy', query: 'RetryPolicy', note: 'C2 duplicated across 2 packages' },
   { label: 'EUR (€)', query: 'EUR (€)', note: 'C3 versioned v1 vs v2 docs' },
   { label: 'enterprise', query: 'enterprise', note: 'C4 active v2 vs legacy decoy' },
-  { label: 'JPY (¥)', query: 'JPY (¥)', note: 'C5 multi-byte Unicode offsets' },
+  { label: 'JPY (¥)', query: 'JPY (¥)', note: 'C5 holiday settlement calendar rule' },
   { label: 'USDC', query: 'USDC', note: 'C6 absent rail (0 hits)' },
 ];
