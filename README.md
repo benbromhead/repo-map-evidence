@@ -66,7 +66,7 @@ All live metrics below come directly from [`examples/live_osp_gen1_report.json`]
 | **Verified citations** | **4/4 (100%)** match source lines | 0 mismatched citations; 2 abstentions (`case_06` correct, `case_04` false abstention) |
 | **Measured input tokens** | **2,864 tokens** (954.7 / success) | Unmeasured (`null`) on local baselines |
 | **Measured USD cost** | **$0.000086** (`$0.00008592` total) | Across all 6 live lookup calls |
-| **Provider compute vs. E2E latency** | **446.3 ms** provider (`74.4 ms`/call) vs. **6.40 s** E2E (`1,066.2 ms`/call) | Local baselines: `3.8 ms` (`grep`) / `2.6 ms` (`map_selective_read`) total |
+| **Provider compute vs. E2E latency** | **425.3 ms** provider (`70.9 ms`/call) vs. **5.31 s** E2E (`884.6 ms`/call) | Local baselines: `4.5 ms` (`grep`) / `3.0 ms` (`map_selective_read`) total |
 | **Context-char footprint** | **15,637** downstream chars + **10,299** lookup input chars | `map_selective_read`: **25,743** downstream chars · `grep_selective_read`: **9,870** downstream chars |
 
 ### Arm-by-Arm Breakdown (`examples/live_osp_gen1_report.json`)
@@ -75,7 +75,7 @@ All live metrics below come directly from [`examples/live_osp_gen1_report.json`]
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `grep_selective_read` | no | **4/6** | 0.60 | 1.00 | 2 | 1.00 | 10 | 9,870 | — | `null` | `null` | `null` |
 | `map_selective_read` | yes | **5/6** | 1.00 | 1.00 | 1 (`case_06`) | 0.00 | 8 | 25,743 | — | `null` | `null` | `null` |
-| `map_plus_selector` | yes | **3/6** | 0.40 | 0.80 | 2 | 1.00 | 8 | 15,637 | 10,299 | **2,864** | **$0.000086** | **446.3 ms** (6.40 s e2e) |
+| `map_plus_selector` | yes | **3/6** | 0.40 | 0.80 | 2 | 1.00 | 8 | 15,637 | 10,299 | **2,864** | **$0.000086** | **425.3 ms** (5.31 s e2e) |
 
 - **Where `grep` and mapped reads win:** `grep_selective_read` resolves unique symbols (`case_01`) in 1 read with zero map or API overhead, and `map_selective_read` wins overall accuracy (`5/6`) including active v2 fee rules (`case_04`).
 - **Where live `osp-gen1` helps:** pinpoints the exact v2 implementation lines on `case_03` (`16:00 UTC` on `settlement.py:L30`) and `case_05` (`BOJ-NEXT` on `settlement.py:L39`) while trimming downstream context from `25,743` to `15,637` chars, and abstains cleanly on `case_06` (where `map_selective_read` misfires).
