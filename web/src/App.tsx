@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HeaderBanner } from './components/HeaderBanner';
+import { OspExplainerCard } from './components/OspExplainerCard';
 import { ArmComparisonSection, SpotlightSection } from './components/ArmComparisonSection';
 import { ChartsSection } from './components/ChartsSection';
 import { CaseComparator } from './components/CaseComparator';
@@ -91,6 +92,8 @@ export function App() {
       />
 
       <main className="mx-auto max-w-[1400px] space-y-5 px-4 py-4 sm:px-6 lg:px-8">
+        <OspExplainerCard liveData={LIVE_REPLAY_DATA} />
+
         <ArmComparisonSection data={activeData} reportMode={reportMode} />
 
         <ChartsSection

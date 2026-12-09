@@ -47,9 +47,29 @@ python3 -m http.server 8000 --directory web/dist
 cd web && npm ci && npm run build
 ```
 
-## Live `osp-gen1` Run (2026-12-09)
+## How `osp-gen1` is used
 
-Executed sequentially against `POST /v1/extract` (`model=osp-gen1`, `effort=auto`, `return_evidence=true`):
+When a coding agent already has a compact repository map, `repo-map-evidence` tests whether sending the shortlisted files through `osp-gen1` improves evidence quality or shrinks what gets passed downstream:
+
+1. **Input:** Starting from the shared `repo_map.txt` (2,574 chars), the harness shortlists 1–2 relevant repository files and sends their raw text alongside the user's question to `POST /v1/extract` with `model="osp-gen1"`, `effort="auto"`, and `return_evidence=true`.
+2. **Exact-span extraction:** `osp-gen1` returns exact Unicode character offsets (`[start, end)`) and supporting evidence quotes from the submitted files, or abstains (`empty` / `insufficient`) when the answer is not present.
+3. **Verified result vs. baselines:** Every returned span is sliced and verified locally against the source file, then scored side-by-side against simpler local baselines (`grep_selective_read` and `map_selective_read`) so both wins (tighter downstream quotes and clean abstention) and misses stay visible.
+
+## Measured `osp-gen1` performance (2026-12-09)
+
+All live metrics below come directly from [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json) (6 sequential calls to `POST /v1/extract`, `model=osp-gen1`, `effort=auto`, `return_evidence=true`). Character counts measure exact text length and are **not** equated to unmeasured downstream LLM tokens.
+
+| Metric | Measured Value (`map_plus_selector`) | Baseline Comparison / Notes |
+| --- | --- | --- |
+| **Endpoint & calls** | 6 calls to `POST /v1/extract` | `grep_selective_read`: 0 API calls (10 reads) · `map_selective_read`: 0 API calls (8 reads) |
+| **Live score** | **3/6** (0.40 recall, 1.00 abstention) | `grep_selective_read`: **4/6** · `map_selective_read`: **5/6** (misfires on absent `case_06`) |
+| **Valid-span rate** | **4/4 (100%)** of emitted spans | 0 invalid spans; 2 abstentions (`case_06` correct, `case_04` false abstention) |
+| **Measured input tokens** | **2,864 tokens** (954.7 / success) | Unmeasured (`null`) on local baselines |
+| **Measured USD cost** | **$0.000086** (`$0.00008592` total) | Across all 6 live selector calls |
+| **Provider compute vs. E2E latency** | **446.3 ms** provider (`74.4 ms`/call) vs. **6.40 s** E2E (`1,066.2 ms`/call) | Local baselines: `3.8 ms` (`grep`) / `2.6 ms` (`map_selective_read`) total |
+| **Context-char footprint** | **15,637** downstream chars + **10,299** selector input chars | `map_selective_read`: **25,743** downstream chars · `grep_selective_read`: **9,870** downstream chars |
+
+### Arm-by-Arm Breakdown (`examples/live_osp_gen1_report.json`)
 
 | Arm | Uses Map | Score | Recall | Coverage | Wrong Valid | Abstain | Reads | Downstream Chars | Selector Input Chars | Measured Tokens | Cost (USD) | Provider Latency |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -57,7 +77,7 @@ Executed sequentially against `POST /v1/extract` (`model=osp-gen1`, `effort=auto
 | `map_selective_read` | yes | **5/6** | 1.00 | 1.00 | 1 (`case_06`) | 0.00 | 8 | 25,743 | — | `null` | `null` | `null` |
 | `map_plus_selector` | yes | **3/6** | 0.40 | 0.80 | 2 | 1.00 | 8 | 15,637 | 10,299 | **2,864** | **$0.000086** | **446.3 ms** (6.40 s e2e) |
 
-- **Where live `osp-gen1` succeeds:** localizes the exact v2 implementation rules on `case_03` (`16:00 UTC` on `settlement.py:L30`) and `case_05` (`BOJ-NEXT` on `settlement.py:L39`) while trimming downstream context from `25,743` to `15,637` chars, and abstains cleanly on `case_06` (where `map_selective_read` misfires).
+- **Where live `osp-gen1` succeeds:** localizes the exact v2 implementation rules on `case_03` (`16:00 UTC` on `settlement.py:L30`) and `case_05` (`BOJ-NEXT` on `settlement.py:L39`) while trimming downstream context from `25,743` to `15,637` chars (not downstream LLM tokens), and abstains cleanly on `case_06` (where `map_selective_read` misfires).
 - **Honest live misses (kept intact):** `case_01` returns tight `"0 minor units"` without the `ImbalancedJournalError` clause; `case_02` returns `max_backoff_seconds` and `on_exhausted` without `max_attempts`; and `case_04` returns `status="empty"` (counted as `false_abstention`) because v2 removed legacy enterprise overrides.
 - Full archived outputs: [`examples/live_osp_gen1_output.txt`](examples/live_osp_gen1_output.txt) and [`examples/live_osp_gen1_report.json`](examples/live_osp_gen1_report.json).
 
