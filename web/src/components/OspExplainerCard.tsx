@@ -29,57 +29,60 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
 
   return (
     <section
-      aria-label="How osp-gen1 is used and measured performance"
+      aria-label="How osp-gen1 lookup works and measured live run numbers"
       className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
     >
-      {/* Top heading row */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
           <h2 className="text-sm font-bold tracking-tight text-slate-900">
-            How <code className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-indigo-800">osp-gen1</code> is used
+            How the <code className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-indigo-800">osp-gen1</code> lookup step works
           </h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Plain-English flow for the extra <code className="font-mono text-slate-800">osp-gen1</code> lookup step (<code className="font-mono text-slate-800">map_plus_selector</code>), paired with real measured metrics from{' '}
-            <code className="font-mono text-slate-800">examples/live_osp_gen1_report.json</code>.
+            In the <strong>Repo map + osp-gen1 lookup</strong> setup, the model receives only the
+            shortlisted candidate files and pulls out exact quotes — measured from our real{' '}
+            <code className="font-mono text-slate-800">{runDate}</code> live API run.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-indigo-900">
           <Activity className="h-3.5 w-3.5 text-indigo-600" />
-          POST /v1/extract · return_evidence=true · Measured {runDate}
+          POST /v1/extract · Measured {runDate}
         </span>
       </div>
 
       {/* 3-Step Plain-English Flow */}
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="relative rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 font-mono text-[10px] text-white">
                 1
               </span>
               <FileText className="h-3.5 w-3.5 text-slate-600" />
-              Input
+              Pick candidate files
             </span>
             <ArrowRight className="hidden h-4 w-4 text-slate-400 md:block" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-            The shared <code className="font-mono text-slate-800">repo_map.txt</code> narrows the repo to 1–2 candidate files, which are sent verbatim with the question to <code className="font-mono text-slate-800">POST /v1/extract</code>.
+            The repo map narrows the codebase down to 1–2 likely files, which are sent verbatim with
+            the question to <code className="font-mono text-slate-800">osp-gen1</code>.
           </p>
         </div>
 
-        <div className="relative rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
+        <div className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-950">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 font-mono text-[10px] text-white">
                 2
               </span>
               <Cpu className="h-3.5 w-3.5 text-indigo-600" />
-              osp-gen1
+              Pull relevant lines
             </span>
             <ArrowRight className="hidden h-4 w-4 text-indigo-400 md:block" />
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            With <code className="font-mono text-indigo-900">return_evidence=true</code>, <code className="font-mono text-indigo-900">osp-gen1</code> pulls out the relevant code lines that answer the question — or abstains when the repo has no answer.
+            <code className="font-mono text-indigo-900">osp-gen1</code> returns only the exact lines
+            that answer the question — or returns nothing (&quot;Not found&quot;) when the feature
+            isn&apos;t in the repo.
           </p>
         </div>
 
@@ -89,10 +92,11 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
               3
             </span>
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            Verified Result
+            Verify exact quotes
           </div>
           <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-            Every cited excerpt is checked against the source file and compared honestly against simple grep and direct mapped reads so both wins and misses stay visible.
+            Every returned quote is verified character-for-character against the file, then graded
+            honestly alongside Grep and Repo map + read files so wins and misses both show up.
           </p>
         </div>
       </div>
@@ -101,23 +105,31 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
       <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
-            osp-gen1 Performance Metrics (Measured {runDate})
+            Measured Live osp-gen1 Numbers ({runDate})
           </span>
-          <span className="text-[11px] text-slate-500">
-            Downstream: <strong className="font-mono text-slate-700">{sel.total_downstream_context_chars.toLocaleString()}</strong> chars (vs {mapRead.total_downstream_context_chars.toLocaleString()} map+read) +{' '}
-            <strong className="font-mono text-slate-700">{sel.total_selector_input_chars?.toLocaleString() ?? '—'}</strong> lookup input chars · Chars ≠ downstream LLM tokens
+          <span className="text-[11px] text-slate-600">
+            Code passed to LLM:{' '}
+            <strong className="font-mono text-slate-800">
+              {sel.total_downstream_context_chars.toLocaleString()}
+            </strong>{' '}
+            chars (vs {mapRead.total_downstream_context_chars.toLocaleString()} reading mapped files) ·
+            Code sent to osp-gen1:{' '}
+            <strong className="font-mono text-slate-800">
+              {sel.total_selector_input_chars?.toLocaleString() ?? '—'}
+            </strong>{' '}
+            chars
           </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Endpoint &amp; Calls</div>
-            <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">{calls} live calls</div>
+            <div className="text-[11px] font-medium text-slate-500">Live API Calls</div>
+            <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">{calls} calls</div>
             <div className="font-mono text-[10px] text-slate-500">POST /v1/extract</div>
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Live Score vs Baselines</div>
+            <div className="text-[11px] font-medium text-slate-500">Live Score</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-indigo-700">
               {selOk}/{sel.n_cases} live
             </div>
@@ -127,22 +139,22 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Verified Citations</div>
+            <div className="text-[11px] font-medium text-slate-500">Exact Quotes</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-emerald-700">
               {validSpans}/{emittedSpans} ({validSpanPct}%)
             </div>
             <div className="text-[10px] text-slate-500">
-              {sel.invalid_span_count} mismatched · {sel.correct_abstention_count} clean abstain
+              {sel.invalid_span_count} mismatched · {sel.correct_abstention_count} correct &apos;Not found&apos;
             </div>
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Input Tokens</div>
+            <div className="text-[11px] font-medium text-slate-500">Measured Tokens</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
               {tokens !== null ? tokens.toLocaleString() : '—'}
             </div>
             <div className="text-[10px] text-slate-500">
-              {sel.tokens_per_success !== null ? `${sel.tokens_per_success.toFixed(0)} tok / success` : 'API measured'}
+              {sel.tokens_per_success !== null ? `${sel.tokens_per_success.toFixed(0)} tok / win` : 'API measured'}
             </div>
           </div>
 
@@ -155,12 +167,12 @@ export function OspExplainerCard({ liveData }: OspExplainerCardProps) {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <div className="text-[11px] font-medium text-slate-500">Provider vs E2E</div>
+            <div className="text-[11px] font-medium text-slate-500">Provider Latency</div>
             <div className="mt-0.5 font-mono text-sm font-bold text-slate-900">
               {providerMs !== null ? `${providerMs.toFixed(1)} ms` : '—'}
             </div>
             <div className="text-[10px] text-slate-500">
-              {avgProviderMs !== null ? `${avgProviderMs.toFixed(1)} ms/call` : '—'} · {e2eSec.toFixed(2)} s e2e
+              {avgProviderMs !== null ? `${avgProviderMs.toFixed(1)} ms/call` : '—'} · {e2eSec.toFixed(2)} s total
             </div>
           </div>
         </div>

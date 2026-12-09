@@ -41,27 +41,27 @@ function outcomeBadge(outcome: OutcomeType) {
     return {
       label: 'Correct',
       classes: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      icon: <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />,
+      icon: <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />,
     };
   }
   if (outcome === 'correct_abstention') {
     return {
-      label: 'Abstain ✓',
+      label: "Correct 'Not found'",
       classes: 'bg-sky-50 text-sky-800 border-sky-200',
-      icon: <MinusCircle className="h-3.5 w-3.5 text-sky-600" />,
+      icon: <MinusCircle className="h-3.5 w-3.5 shrink-0 text-sky-600" />,
     };
   }
   if (outcome === 'false_abstention') {
     return {
-      label: 'False Abst.',
+      label: "Missed ('Not found')",
       classes: 'bg-amber-50 text-amber-900 border-amber-300',
-      icon: <MinusCircle className="h-3.5 w-3.5 text-amber-600" />,
+      icon: <MinusCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />,
     };
   }
   return {
-    label: 'Wrong Lines',
+    label: 'Wrong file/line',
     classes: 'bg-rose-50 text-rose-800 border-rose-200',
-    icon: <XCircle className="h-3.5 w-3.5 text-rose-600" />,
+    icon: <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-600" />,
   };
 }
 
@@ -110,7 +110,7 @@ export function ChartsSection({
     const m = getRow(c.case_id, 'map_selective_read', data);
     const s = getRow(c.case_id, 'map_plus_selector', data);
     return {
-      caseKey: `C${idx + 1}`,
+      caseKey: `Q${idx + 1}`,
       caseId: c.case_id,
       fullLabel: CASE_SHORT_LABELS[c.case_id] ?? c.case_id,
       grepReads: g?.additional_file_reads ?? 0,
@@ -120,31 +120,30 @@ export function ChartsSection({
   });
 
   return (
-    <section aria-label="Interactive benchmark visualizations" className="space-y-2.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-bold tracking-tight text-slate-900">
-            2. Context Footprint &amp; Per-Case Outcomes
-          </h2>
-          <p className="text-[11px] text-slate-600">
-            Downstream reads, shared repo map overhead, and extra lookup inputs are plotted
-            separately in characters (never equated to billed tokens).
-          </p>
-        </div>
+    <section aria-label="Code volume and question-by-question outcomes" className="space-y-3">
+      <div>
+        <h2 className="text-base font-bold tracking-tight text-slate-900">
+          Code Passed to LLM &amp; Question-by-Question Outcomes
+        </h2>
+        <p className="text-xs text-slate-600">
+          Compares how much code each approach passes onward to the main LLM versus how much it
+          sends to <code className="font-mono text-slate-800">osp-gen1</code> (measured in
+          characters, separate from billed API tokens).
+        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {/* Chart 1: Context Footprint Breakdown */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        {/* Chart 1: Code Passed to LLM vs Sent to osp-gen1 */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2">
               <div>
                 <h3 className="text-xs font-bold text-slate-900">
-                  Context Footprint Breakdown (Characters)
+                  Code Passed to LLM vs. Sent to osp-gen1 (Characters)
                 </h3>
                 <p className="text-[11px] text-slate-500">
                   {footprintScope === 'aggregate'
-                    ? 'Summed across all 6 benchmark cases'
+                    ? 'Total across all 6 questions'
                     : `Showing ${CASE_SHORT_LABELS[selectedCaseId] ?? selectedCaseId}`}
                 </p>
               </div>
@@ -152,24 +151,24 @@ export function ChartsSection({
                 <button
                   type="button"
                   onClick={() => setFootprintScope('aggregate')}
-                  className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                  className={`rounded-md px-2.5 py-0.5 font-medium transition-colors ${
                     footprintScope === 'aggregate'
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  All 6 Cases
+                  All 6 Questions
                 </button>
                 <button
                   type="button"
                   onClick={() => setFootprintScope('selected_case')}
-                  className={`rounded-md px-2 py-0.5 font-medium transition-colors ${
+                  className={`rounded-md px-2.5 py-0.5 font-medium transition-colors ${
                     footprintScope === 'selected_case'
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Selected Case
+                  Selected Question
                 </button>
               </div>
             </div>
@@ -184,7 +183,7 @@ export function ChartsSection({
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                   <XAxis
                     dataKey="armLabel"
-                    tick={{ fill: '#334155', fontSize: 12, fontWeight: 600 }}
+                    tick={{ fill: '#334155', fontSize: 11, fontWeight: 600 }}
                     axisLine={{ stroke: '#cbd5e1' }}
                     tickLine={false}
                   />
@@ -216,7 +215,7 @@ export function ChartsSection({
                   />
                   <Bar
                     dataKey="repoMapChars"
-                    name="Repo Map Chars"
+                    name="Repo map passed to LLM"
                     stackId="downstream"
                     fill="#6366f1"
                     radius={[0, 0, 0, 0]}
@@ -224,7 +223,7 @@ export function ChartsSection({
                   />
                   <Bar
                     dataKey="downstreamReadChars"
-                    name="Downstream Read Chars"
+                    name="File/quote code passed to LLM"
                     stackId="downstream"
                     fill="#0284c7"
                     radius={[4, 4, 0, 0]}
@@ -232,7 +231,7 @@ export function ChartsSection({
                   />
                   <Bar
                     dataKey="selectorInputChars"
-                    name="osp-gen1 Input Chars"
+                    name="Code sent to osp-gen1"
                     stackId="selector"
                     fill="#f59e0b"
                     radius={[4, 4, 0, 0]}
@@ -246,15 +245,15 @@ export function ChartsSection({
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
             <span>
-              <strong>Accounting note:</strong> In{' '}
-              <code className="font-mono text-slate-800">map_plus_selector</code>, downstream
-              context shrinks from {mapSummary.total_downstream_context_chars.toLocaleString()} to{' '}
-              {selSummary.total_downstream_context_chars.toLocaleString()} chars, while the extra{' '}
-              <code className="font-mono text-slate-800">osp-gen1</code> lookup step reads{' '}
-              {selSummary.total_selector_input_chars?.toLocaleString() ?? '0'} input chars.{' '}
+              <strong>Code volume trade-off:</strong> With <strong>Repo map + osp-gen1 lookup</strong>,
+              code passed onward to the main LLM drops from{' '}
+              {mapSummary.total_downstream_context_chars.toLocaleString()} to{' '}
+              {selSummary.total_downstream_context_chars.toLocaleString()} chars, while{' '}
+              {selSummary.total_selector_input_chars?.toLocaleString() ?? '0'} chars are sent to{' '}
+              <code className="font-mono text-slate-800">osp-gen1</code>.{' '}
               {reportMode === 'live' && selSummary.total_measured_tokens !== null ? (
                 <>
-                  Measured live usage:{' '}
+                  Measured live API usage:{' '}
                   <code className="font-mono text-emerald-800">
                     {selSummary.total_measured_tokens.toLocaleString()} tokens ($
                     {selSummary.total_measured_cost_usd?.toFixed(6)})
@@ -262,28 +261,22 @@ export function ChartsSection({
                   .
                 </>
               ) : (
-                <>
-                  Live provider tokens &amp; USD cost remain{' '}
-                  <code className="font-mono text-slate-800">null</code>.
-                </>
+                <>Offline sample data — no live API tokens or cost measured.</>
               )}
             </span>
           </div>
         </div>
 
-        {/* Chart 2: Per-Case File Reads + Interactive Outcome Matrix */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        {/* Chart 2: Per-Question File Reads + Interactive Outcome Matrix */}
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5">
-              <div>
-                <h3 className="text-xs font-bold text-slate-900">
-                  Per-Case File Reads &amp; Outcome Matrix
-                </h3>
-                <p className="text-[11px] text-slate-500">
-                  Additional files opened per case (bar) and graded outcomes (click any cell to
-                  inspect)
-                </p>
-              </div>
+            <div className="pb-1.5">
+              <h3 className="text-xs font-bold text-slate-900">
+                Files Opened &amp; Outcome per Question
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Files opened per question (chart) and graded results (click any cell to inspect)
+              </p>
             </div>
 
             <div className="h-[130px] w-full">
@@ -325,21 +318,21 @@ export function ChartsSection({
                   <Legend wrapperStyle={{ fontSize: '11px' }} iconType="circle" />
                   <Bar
                     dataKey="grepReads"
-                    name="No-Map Grep"
+                    name="Grep + read files"
                     fill="#475569"
                     radius={[3, 3, 0, 0]}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="mapReads"
-                    name="Map + Read"
+                    name="Repo map + read files"
                     fill="#0284c7"
                     radius={[3, 3, 0, 0]}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="selectorReads"
-                    name="Map + osp-gen1"
+                    name="Repo map + osp-gen1"
                     fill="#4f46e5"
                     radius={[3, 3, 0, 0]}
                     isAnimationActive={false}
@@ -353,7 +346,7 @@ export function ChartsSection({
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] text-slate-500">
-                    <th className="py-1.5 pr-2 font-semibold">Case</th>
+                    <th className="py-1.5 pr-2 font-semibold">Question</th>
                     {ARM_ORDER.map((armId) => (
                       <th key={armId} className="px-1.5 py-1.5 text-center font-semibold">
                         {ARM_META[armId].shortLabel}
@@ -369,12 +362,12 @@ export function ChartsSection({
                         key={c.case_id}
                         className={isRowSelected ? 'bg-indigo-50/50' : 'hover:bg-slate-50'}
                       >
-                        <td className="py-1.5 pr-2 font-medium text-slate-800 whitespace-nowrap">
+                        <td className="whitespace-nowrap py-1.5 pr-2 font-medium text-slate-800">
                           <span className="mr-1.5 font-mono text-[11px] font-bold text-slate-500">
-                            C{idx + 1}
+                            Q{idx + 1}
                           </span>
                           <span className="text-[11px]">
-                            {(CASE_SHORT_LABELS[c.case_id] ?? c.case_id).replace(/^C\d:\s*/, '')}
+                            {(CASE_SHORT_LABELS[c.case_id] ?? c.case_id).replace(/^Q\d:\s*/, '')}
                           </span>
                         </td>
                         {ARM_ORDER.map((armId) => {
@@ -394,7 +387,7 @@ export function ChartsSection({
                                     ? 'ring-2 ring-indigo-500 ring-offset-1'
                                     : 'opacity-90 hover:opacity-100'
                                 }`}
-                                title={`${c.case_id} · ${armId}: ${row.outcome} (${row.additional_file_reads} reads, ${row.downstream_context_chars} downstream chars)`}
+                                title={`${CASE_SHORT_LABELS[c.case_id] ?? c.case_id} · ${ARM_META[armId].label}: ${badge.label} (${row.additional_file_reads} file reads, ${row.downstream_context_chars.toLocaleString()} chars passed to LLM)`}
                               >
                                 {badge.icon}
                                 <span className="truncate">{badge.label}</span>

@@ -91,10 +91,10 @@ export function App() {
         onChangeReportMode={handleChangeReportMode}
       />
 
-      <main className="mx-auto max-w-[1400px] space-y-5 px-4 py-4 sm:px-6 lg:px-8">
-        <OspExplainerCard liveData={LIVE_REPLAY_DATA} />
-
+      <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-5 sm:px-6 lg:px-8">
         <ArmComparisonSection data={activeData} reportMode={reportMode} />
+
+        <OspExplainerCard liveData={LIVE_REPLAY_DATA} />
 
         <ChartsSection
           data={activeData}
@@ -119,6 +119,8 @@ export function App() {
           onInspectFile={handleInspectFile}
         />
 
+        <hr className="border-slate-200" />
+
         <RepoExplorer
           data={activeData}
           selectedCaseId={selectedCaseId}
@@ -132,15 +134,11 @@ export function App() {
       <footer className="mt-10 border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div>
-            <strong className="font-semibold text-slate-700">repo-map-evidence</strong> · Artifact:{' '}
-            <code className="font-mono text-slate-700">
-              {activeData.fixture.fixture_id} ({activeData.replay_label})
-            </code>{' '}
-            · Live API:{' '}
+            <strong className="font-semibold text-slate-700">repo-map-evidence</strong> · Dataset:{' '}
             <code className="font-mono text-slate-700">
               {isLive
-                ? `osp-gen1 (${activeData.run_timestamp_utc.slice(0, 10)})`
-                : 'not run'}
+                ? `Live osp-gen1 run (${activeData.run_timestamp_utc.slice(0, 10)})`
+                : 'Offline sample data'}
             </code>
           </div>
           <div>

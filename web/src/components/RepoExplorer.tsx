@@ -197,17 +197,23 @@ export function RepoExplorer({
   return (
     <section
       id="repo-explorer"
-      aria-label="Synthetic repository, repo map, and live lexical grep explorer"
-      className="space-y-4"
+      aria-label="Try It Yourself: Browse Repo Map and Search Files"
+      className="space-y-4 rounded-2xl border border-indigo-200/80 bg-indigo-50/30 p-5"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-base font-bold tracking-tight text-slate-900">
-            4. Synthetic Repo, Shared Repo Map &amp; Interactive Grep Explorer
-          </h2>
-          <p className="text-xs text-slate-600">
-            Browse <code className="font-mono text-slate-800">repo_map.txt</code> and all 11
-            repository files, jump straight to cited lines from each arm, or run live in-browser{' '}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-100/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-800">
+              Interactive Sandbox
+            </span>
+            <h2 className="text-base font-bold tracking-tight text-slate-900">
+              Try It Yourself: Browse Repo Map &amp; Search Files
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-600">
+            Runs locally in your browser (no API calls). Explore{' '}
+            <code className="font-mono text-slate-800">repo_map.txt</code> and all 11 sample repo
+            files, click exact quotes from each approach, or search the codebase with{' '}
             <code className="font-mono text-slate-800">grep</code>.
           </p>
         </div>
@@ -225,8 +231,8 @@ export function RepoExplorer({
                 setGrepQuery(e.target.value);
                 setShowGrepResults(true);
               }}
-              placeholder="Live lexical grep across all 11 synthetic repo files (e.g. RetryPolicy, EUR (€), BOJ-NEXT, USDC)…"
-              aria-label="Live lexical grep query"
+              placeholder="Search across all 11 sample repo files (e.g. RetryPolicy, EUR (€), BOJ-NEXT, USDC)…"
+              aria-label="Search repository files"
               className="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-9 pr-9 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
             />
             {grepQuery && (
@@ -280,7 +286,7 @@ export function RepoExplorer({
 
         {/* Preset Query Chips */}
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-slate-500">Benchmark queries:</span>
+          <span className="text-[11px] font-medium text-slate-500">Try searching:</span>
           {GREP_PRESETS.map((preset) => (
             <button
               key={preset.label}
@@ -310,12 +316,13 @@ export function RepoExplorer({
               </div>
             ) : grepResult.matches.length === 0 ? (
               <div className="px-3 py-2.5 text-xs text-slate-600">
-                <strong className="font-mono text-slate-800">0 lexical hits</strong> for{' '}
+                <strong className="font-mono text-slate-800">0 matches</strong> for{' '}
                 <code className="rounded bg-slate-200 px-1 py-0.5 font-mono text-slate-900">
                   {grepQuery}
                 </code>{' '}
-                across all 11 synthetic repo files (notice how{' '}
-                <code className="font-mono text-slate-800">USDC</code> triggers clean abstention).
+                across all 11 sample repo files (notice how{' '}
+                <code className="font-mono text-slate-800">USDC</code> produces zero matches and
+                lets the agent cleanly say &apos;Not found&apos;).
               </div>
             ) : (
               <div className="code-scroll max-h-44 divide-y divide-slate-200/70 overflow-y-auto">
@@ -352,7 +359,7 @@ export function RepoExplorer({
             {/* Pinned Shared Repo Map */}
             <div>
               <div className="mb-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Shared Token-Budgeted Map
+                Shared Repo Map
               </div>
               <button
                 type="button"
@@ -414,12 +421,12 @@ export function RepoExplorer({
                             <div className="flex shrink-0 items-center gap-1">
                               {isDecoy && (
                                 <span className="rounded bg-rose-100 px-1 py-0.5 font-mono text-[9px] font-bold text-rose-800">
-                                  decoy
+                                  trap
                                 </span>
                               )}
                               {isCited && !isDecoy && (
                                 <span className="rounded bg-emerald-100 px-1 py-0.5 font-mono text-[9px] font-bold text-emerald-800">
-                                  cited
+                                  quoted
                                 </span>
                               )}
                             </div>

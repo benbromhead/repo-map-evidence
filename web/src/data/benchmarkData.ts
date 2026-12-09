@@ -155,6 +155,8 @@ export const ARM_META: Record<
     label: string;
     shortLabel: string;
     subtitle: string;
+    liveTakeaway: string;
+    fixtureTakeaway: string;
     usesMap: boolean;
     accentColor: string;
     badgeClasses: string;
@@ -164,39 +166,51 @@ export const ARM_META: Record<
 > = {
   grep_selective_read: {
     id: 'grep_selective_read',
-    label: 'grep_selective_read',
-    shortLabel: 'No-Map Grep',
-    subtitle: 'Local lexical grep + windowed reads',
+    label: 'Grep + read files',
+    shortLabel: 'Grep + read files',
+    subtitle: 'Plain text search and direct file reads (no repo map)',
+    liveTakeaway:
+      'Searches with grep and reads matching files directly — fast and cheap, wins on unique symbols and absent features → 4/6',
+    fixtureTakeaway:
+      'Searches with grep and reads matching files directly — fast and cheap, wins on unique symbols and absent features → 4/6',
     usesMap: false,
     accentColor: '#475569',
     badgeClasses: 'bg-slate-100 text-slate-800 border-slate-300',
     borderClasses: 'border-slate-300',
     description:
-      'Never loads repo_map.txt (repo_map_sha256: null). Scans repository files lexically and reads top hit(s). Lowest total footprint; wins unique symbol and abstention cases, struggles on versioned/duplicated symbols.',
+      'Searches with grep and reads matching files directly — fast and cheap, wins on unique symbols and absent features.',
   },
   map_selective_read: {
     id: 'map_selective_read',
-    label: 'map_selective_read',
-    shortLabel: 'Map + Read',
-    subtitle: 'Shared repo_map.txt + targeted file reads',
+    label: 'Repo map + read files',
+    shortLabel: 'Repo map + read files',
+    subtitle: 'Shared repo map + reading whole shortlisted files',
+    liveTakeaway:
+      'Uses the repo map to pick files and reads them whole — high recall, but passes more code and guesses on the missing feature → 5/6',
+    fixtureTakeaway:
+      'Uses the repo map to pick files and reads them whole — high recall, but passes more code and guesses on the missing feature → 5/6',
     usesMap: true,
     accentColor: '#0284c7',
     badgeClasses: 'bg-sky-50 text-sky-900 border-sky-200',
     borderClasses: 'border-sky-300',
     description:
-      'Loads checked-in repo_map.txt (2,574 chars) and passes full shortlisted files downstream. Achieves 1.00 evidence recall (beats selector on legacy fee decoy), but fails to abstain on unanswerable USDC task.',
+      'Uses the repo map to pick files and reads them whole — high recall, but passes more code and guesses on the missing feature.',
   },
   map_plus_selector: {
     id: 'map_plus_selector',
-    label: 'map_plus_selector',
-    shortLabel: 'Map + osp-gen1',
-    subtitle: 'Shared repo_map.txt + extra osp-gen1 lookup step',
+    label: 'Repo map + osp-gen1 lookup',
+    shortLabel: 'Repo map + osp-gen1',
+    subtitle: 'Shared repo map + osp-gen1 pulls only relevant lines',
+    liveTakeaway:
+      "Uses the repo map to pick candidate files, then asks osp-gen1 to pull just the relevant lines — trims code passed onward and says 'Not found' cleanly, but honestly missed 3 cases live → 3/6",
+    fixtureTakeaway:
+      "Uses the repo map to pick candidate files, then extracts only relevant lines — trims code passed onward and says 'Not found' cleanly in offline sample data → 5/6",
     usesMap: true,
     accentColor: '#4f46e5',
     badgeClasses: 'bg-indigo-50 text-indigo-900 border-indigo-200',
     borderClasses: 'border-indigo-300',
     description:
-      'Uses identical repo_map.txt outline, then runs an extra osp-gen1 lookup pass on shortlisted files to narrow downstream context while tracking API tokens and cost separately.',
+      "Uses the repo map to pick candidate files, then asks osp-gen1 to pull just the relevant lines — trims code passed onward and says 'Not found' cleanly.",
   },
 };
 
@@ -217,36 +231,36 @@ export const SPOTLIGHT_ITEMS: SpotlightItem[] = [
     id: 'spot-case-01',
     caseId: 'case_01_unique_symbol',
     arm: 'grep_selective_read',
-    tag: 'NO-MAP BASELINE WINS',
+    tag: 'SIMPLE GREP WINS',
     tagStyle: 'emerald',
-    title: 'case_01_unique_symbol: Grep beats both map arms',
+    title: 'Unique Symbol: Grep + read files beats both repo-map setups',
     summary:
-      'Unique symbol verify_journal_balance resolves in 1 file read with zero repo-map or selector overhead (1,114 chars vs 3,688 / 2,710+1,114).',
-    metricHighlight: '1 read · 1,114 chars · 0 map overhead',
+      'The unique symbol verify_journal_balance is found in 1 file read with zero repo-map or extra lookup overhead (1,114 chars passed to LLM vs. 3,688 for Repo map + read files).',
+    metricHighlight: '1 file read · 1,114 chars passed to LLM · 0 map overhead',
     targetFile: 'packages/ledger_engine/audit.py',
   },
   {
     id: 'spot-case-04',
     caseId: 'case_04_enterprise_fee_override',
     arm: 'map_plus_selector',
-    tag: 'MAPPED READS BEAT DECOY',
+    tag: 'DIRECT READS BEAT OLD FILE TRAP',
     tagStyle: 'rose',
-    title: 'case_04_enterprise_fee_override: Mapped read beats deprecated-file decoy',
+    title: 'Legacy Fee Trap: Direct reads find the active rule; offline sample hits deprecated file',
     summary:
-      'map_selective_read & grep retrieve the active v2 rule (25 bps in fees.py). The fixture replay quotes deprecated legacy_fees.py (15 bps) instead — a real quote from the wrong file.',
-    metricHighlight: 'legacy_fees.py L8–L10 · decoy failure',
+      'Repo map + read files and Grep + read files find the active v2 rule (25 bps in fees.py). The offline sample lookup quotes deprecated legacy_fees.py (15 bps) instead — a real quote from the wrong file.',
+    metricHighlight: 'legacy_fees.py L8–L10 · Real quote, wrong file/line',
     targetFile: 'packages/billing_core/legacy_fees.py',
   },
   {
     id: 'spot-case-06',
     caseId: 'case_06_absent_usdc_rail',
     arm: 'grep_selective_read',
-    tag: 'CHEAPER ABSTENTION WIN',
+    tag: "CLEAN 'NOT FOUND' WIN",
     tagStyle: 'amber',
-    title: 'case_06_absent_usdc_rail: Grep abstains in 630 chars; Map+Read misfires',
+    title: "Missing USDC Rail: Grep says 'Not found' in 630 chars; Repo map + read guesses",
     summary:
-      'USDC stablecoin rail does not exist. grep_selective_read reads docs/changelog.md (630 chars) and abstains; map_selective_read falsely cites settlement.py; map_plus_selector abstains after 2,574 + 2,250 chars.',
-    metricHighlight: 'Grep: 630 chars abstain · Map+Read: wrong_evidence',
+      "The USDC rail does not exist in this codebase. Grep + read files checks changelog.md (630 chars) and cleanly says 'Not found', while Repo map + read files guesses a real quote from settlement.py.",
+    metricHighlight: "Grep: 630 chars ('Not found') · Repo map + read: wrong file/line",
     targetFile: 'docs/changelog.md',
   },
 ];
@@ -256,47 +270,47 @@ export const LIVE_SPOTLIGHT_ITEMS: SpotlightItem[] = [
     id: 'live-spot-case-03',
     caseId: 'case_03_eur_settlement_cutoff',
     arm: 'map_plus_selector',
-    tag: 'LIVE LOOKUP WIN (EUR v2)',
+    tag: 'LIVE OSP-GEN1 WIN',
     tagStyle: 'emerald',
-    title: 'case_03_eur_settlement_cutoff: osp-gen1 finds v2 cutoff where grep hits changelog',
+    title: 'EUR v2 Cutoff: osp-gen1 finds the exact v2 cutoff where Grep hits the changelog',
     summary:
-      'grep_selective_read cites docs/changelog.md (wrong lines). Live osp-gen1 pinpoints "16:00 UTC" on settlement.py L30 while trimming downstream context from 4,374 to 2,583 chars.',
-    metricHighlight: 'settlement.py L30 · 494 tok · $0.000015',
+      'Grep + read files quotes docs/changelog.md (real quote, wrong file/line). Live osp-gen1 pinpoints "16:00 UTC" on settlement.py L30 while trimming code passed to the LLM from 4,374 to 2,583 chars.',
+    metricHighlight: 'settlement.py L30 · 494 tokens · $0.000015',
     targetFile: 'packages/ledger_engine/settlement.py',
   },
   {
     id: 'live-spot-case-04',
     caseId: 'case_04_enterprise_fee_override',
     arm: 'map_plus_selector',
-    tag: 'MAPPED READS WIN (HONEST MISS)',
+    tag: 'HONEST LIVE MISS',
     tagStyle: 'rose',
-    title: 'case_04_enterprise_fee_override: Map+Read wins; osp-gen1 returns empty',
+    title: "Legacy Fee Trap: Repo map + read files wins; osp-gen1 misses (says 'Not found')",
     summary:
-      'Because v2 removed legacy enterprise overrides, live osp-gen1 returns empty (false abstention). Reading mapped files directly and grep both cite ACTIVE_ENTERPRISE_RULE.',
-    metricHighlight: 'osp-gen1: false abstention · Map+Read: correct',
+      "Because v2 removed legacy enterprise overrides, live osp-gen1 returned empty (missed / said 'Not found'). Both Repo map + read files and Grep + read files found ACTIVE_ENTERPRISE_RULE.",
+    metricHighlight: "osp-gen1: Missed (said 'Not found') · Repo map + read: Correct",
     targetFile: 'packages/billing_core/fees.py',
   },
   {
     id: 'live-spot-case-06',
     caseId: 'case_06_absent_usdc_rail',
     arm: 'map_plus_selector',
-    tag: 'CLEAN ABSTENTION VS MAP+READ',
+    tag: "CLEAN 'NOT FOUND'",
     tagStyle: 'amber',
-    title: 'case_06_absent_usdc_rail: Grep & osp-gen1 abstain; Map+Read misfires',
+    title: "Missing USDC Rail: Grep & osp-gen1 say 'Not found'; Repo map + read guesses",
     summary:
-      'USDC stablecoin rail does not exist. map_selective_read falsely cites settlement.py; simple grep (630 chars) and live osp-gen1 (636 tok, $0.000019) both abstain cleanly.',
-    metricHighlight: 'osp-gen1 & Grep: Abstain ✓ · Map+Read: wrong',
+      "The USDC rail does not exist in this codebase. Repo map + read files guesses an unrelated quote from settlement.py, while Grep (630 chars) and live osp-gen1 (636 tokens, $0.000019) both cleanly say 'Not found'.",
+    metricHighlight: "Grep & osp-gen1: Correct 'Not found' · Repo map + read: wrong",
     targetFile: 'packages/ledger_engine/settlement.py',
   },
 ];
 
 export const CASE_SHORT_LABELS: Record<string, string> = {
-  case_01_unique_symbol: 'C1: Unique Symbol',
-  case_02_duplicated_retry_policy: 'C2: Dup RetryPolicy',
-  case_03_eur_settlement_cutoff: 'C3: EUR v2 Cutoff',
-  case_04_enterprise_fee_override: 'C4: Legacy Fee Trap',
-  case_05_jpy_holiday_unicode: 'C5: JPY Holiday',
-  case_06_absent_usdc_rail: 'C6: Absent USDC',
+  case_01_unique_symbol: 'Q1: Unique Symbol',
+  case_02_duplicated_retry_policy: 'Q2: Duplicate RetryPolicy',
+  case_03_eur_settlement_cutoff: 'Q3: EUR v2 Cutoff',
+  case_04_enterprise_fee_override: 'Q4: Legacy Fee Trap',
+  case_05_jpy_holiday_unicode: 'Q5: JPY Holiday',
+  case_06_absent_usdc_rail: 'Q6: Missing USDC Rail',
 };
 
 export function getRow(
@@ -365,7 +379,7 @@ export function getAllSpansForFile(
       const sliced = sliceByCodePoints(file.content, acc.start, acc.end);
       spans.push({
         id: key,
-        label: `Gold Ground Truth · ${CASE_SHORT_LABELS[caseId] ?? caseId}`,
+        label: `Reference Answer · ${CASE_SHORT_LABELS[caseId] ?? caseId}`,
         path,
         start: acc.start,
         end: acc.end,

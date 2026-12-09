@@ -19,7 +19,14 @@ import {
   getRowsForCase,
   verifyCodePointSpan,
 } from '../data/benchmarkData';
-import type { ArmId, EvidenceReceipt, HighlightSpan, OutcomeType, ReplayPayload, ReportMode } from '../types';
+import type {
+  ArmId,
+  EvidenceReceipt,
+  HighlightSpan,
+  OutcomeType,
+  ReplayPayload,
+  ReportMode,
+} from '../types';
 
 interface CaseComparatorProps {
   data: ReplayPayload;
@@ -39,17 +46,17 @@ function outcomeStyle(outcome: OutcomeType): { label: string; classes: string } 
       };
     case 'correct_abstention':
       return {
-        label: 'Clean Abstention',
+        label: "Correct 'Not found'",
         classes: 'border-sky-200 bg-sky-50 text-sky-800',
       };
     case 'wrong_evidence_valid_span':
       return {
-        label: 'Wrong Lines Cited',
+        label: 'Real quote, wrong file/line',
         classes: 'border-rose-200 bg-rose-50 text-rose-800',
       };
     case 'false_abstention':
       return {
-        label: 'False Abstention',
+        label: "Missed (said 'Not found')",
         classes: 'border-amber-200 bg-amber-50 text-amber-800',
       };
     default:
@@ -104,20 +111,18 @@ export function CaseComparator({
   }
 
   return (
-    <section aria-label="Case-by-case evidence receipt comparator" className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div>
-          <h2 className="text-base font-bold tracking-tight text-slate-900">
-            3. Per-Case Arm &amp; Cited Lines Inspector
-          </h2>
-          <p className="text-xs text-slate-600">
-            Compare which files each approach opened, the exact lines cited back to the agent, and
-            whether those lines actually answered the question.
-          </p>
-        </div>
+    <section aria-label="Question-by-question answer inspector" className="space-y-4">
+      <div>
+        <h2 className="text-base font-bold tracking-tight text-slate-900">
+          Question-by-Question Answer Inspector
+        </h2>
+        <p className="text-xs text-slate-600">
+          Pick any of the 6 questions to see which files each approach opened, the exact lines it
+          quoted, and whether those lines answered the question.
+        </p>
       </div>
 
-      {/* Case Picker Tabs */}
+      {/* Question Picker Tabs */}
       <div className="flex flex-wrap gap-2">
         {TASKS_DATA.cases.map((c, idx) => {
           const isActive = c.case_id === activeCase.case_id;
@@ -133,63 +138,59 @@ export function CaseComparator({
               }`}
             >
               <span className={`mr-1.5 font-mono ${isActive ? 'text-indigo-200' : 'text-slate-400'}`}>
-                0{idx + 1}
+                Q{idx + 1}
               </span>
-              {(CASE_SHORT_LABELS[c.case_id] ?? c.case_id).replace(/^C\d:\s*/, '')}
+              {(CASE_SHORT_LABELS[c.case_id] ?? c.case_id).replace(/^Q\d:\s*/, '')}
             </button>
           );
         })}
       </div>
 
-      {/* Selected Case Question + Ground Truth Box */}
+      {/* Selected Question + Reference Answer */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs font-bold text-indigo-700">
-                {activeCase.case_id}
+              <span className="text-xs font-bold text-indigo-700">
+                {CASE_SHORT_LABELS[activeCase.case_id] ?? activeCase.case_id}
               </span>
-              <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700">
-                {activeCase.category}
+              <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                {activeCase.category.replace(/_/g, ' ')}
               </span>
             </div>
-            <p className="text-sm font-semibold text-slate-900">“{activeCase.question}”</p>
+            <p className="text-sm font-semibold text-slate-900">&ldquo;{activeCase.question}&rdquo;</p>
           </div>
           {selectorCase?.note && (
             <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900 lg:max-w-md">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>
-                <strong>Fixture Replay Note:</strong> {selectorCase.note}
+                <strong>Offline sample note:</strong> {selectorCase.note}
               </span>
             </div>
           )}
         </div>
 
-        {/* Separate Ground Truth Bar */}
         {gold && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+              <span className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-white">
                 <BookOpen className="h-3 w-3" />
-                GOLD GROUND TRUTH (separate file)
+                Reference Answer
               </span>
-              <span className="font-medium text-slate-700">
-                Expected:{' '}
-                <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-900 border border-slate-200">
-                  {gold.expected_status}
-                </code>
+              <span className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-800">
+                {gold.expected_status === 'abstain' ? "Should say 'Not found'" : 'Answerable'}
               </span>
               {gold.expected_answer ? (
                 <span className="text-slate-700">{gold.expected_answer}</span>
               ) : (
                 <span className="italic text-slate-600">
-                  No authoritative evidence exists — arms should abstain.
+                  This feature does not exist in the codebase — setups should say &apos;Not found&apos;.
                 </span>
               )}
             </div>
             {gold.decoy_paths.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
-                <span className="text-rose-700 font-semibold">Decoys:</span>
+                <span className="font-sans font-semibold text-rose-700">Trap files:</span>
                 {gold.decoy_paths.map((dp) => (
                   <button
                     key={dp}
@@ -206,7 +207,7 @@ export function CaseComparator({
         )}
       </div>
 
-      {/* 3-Column Arm Comparison for Selected Case */}
+      {/* 3-Column Approach Comparison */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {ARM_ORDER.map((armId) => {
           const row = rowsByArm[armId];
@@ -226,25 +227,25 @@ export function CaseComparator({
               }`}
             >
               <div className="space-y-3">
-                {/* Arm header + outcome */}
+                {/* Approach header + outcome */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="font-mono text-xs font-bold text-slate-900">{meta.label}</h3>
-                    <div className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
-                      {row.mode} · {row.model ?? 'local'}
+                    <h3 className="text-sm font-bold text-slate-900">{meta.label}</h3>
+                    <div className="mt-0.5 text-[11px] text-slate-500">
+                      {row.model ? `Model: ${row.model}` : 'Local file lookup (no AI)'}
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${badge.classes}`}
+                    className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-bold ${badge.classes}`}
                   >
                     {badge.label}
                   </span>
                 </div>
 
-                {/* Separated Boolean Signals */}
-                <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                {/* Plain-English status pills */}
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
                   <span
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
+                    className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
                       row.valid_span === true
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                         : row.valid_span === null
@@ -252,55 +253,60 @@ export function CaseComparator({
                           : 'border-rose-200 bg-rose-50 text-rose-800'
                     }`}
                   >
-                    quote_verified={String(row.valid_span)}
+                    {row.valid_span === true
+                      ? 'Exact quote'
+                      : row.valid_span === null
+                        ? 'No quote returned'
+                        : 'Quote mismatch'}
                   </span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
-                      row.right_evidence
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    answered={String(row.right_evidence)}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 ${
-                      row.abstained
-                        ? 'border-sky-200 bg-sky-50 text-sky-800'
-                        : 'border-slate-200 bg-slate-50 text-slate-600'
-                    }`}
-                  >
-                    abstained={String(row.abstained)}
-                  </span>
+                  {row.abstained ? (
+                    <span className="inline-flex items-center gap-1 rounded border border-sky-200 bg-sky-50 px-2 py-0.5 font-medium text-sky-800">
+                      Said &apos;Not found&apos;
+                    </span>
+                  ) : (
+                    <span
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${
+                        row.right_evidence
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-rose-200 bg-rose-50 text-rose-800'
+                      }`}
+                    >
+                      {row.right_evidence ? 'Answered question' : 'Wrong file/line'}
+                    </span>
+                  )}
                 </div>
 
-                {/* Per-case metrics strip */}
-                <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-100 bg-slate-50 p-2 font-mono text-[11px]">
-                  <div>
-                    <span className="text-slate-500">Reads: </span>
-                    <strong className="text-slate-900">{row.additional_file_reads}</strong>
-                    <span className="text-slate-400"> ({row.tool_calls} calls)</span>
+                {/* Per-question code volume */}
+                <div className="space-y-1 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-[11px]">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Files opened</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {row.additional_file_reads}{' '}
+                      <span className="font-normal text-slate-400">({row.tool_calls} calls)</span>
+                    </span>
                   </div>
-                  <div>
-                    <span className="text-slate-500">DownChars: </span>
-                    <strong className="text-slate-900">
-                      {row.downstream_context_chars.toLocaleString()}
-                    </strong>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-500">Code passed to LLM</span>
+                    <span className="font-mono font-semibold text-slate-900">
+                      {row.downstream_context_chars.toLocaleString()} chars
+                    </span>
                   </div>
-                  <div className="text-[10px] text-slate-500">
-                    Map {row.repo_map_chars.toLocaleString()} + Read {readOnlyChars.toLocaleString()}
-                  </div>
-                  <div>
-                    <span className="text-slate-500">LookupIn: </span>
-                    <strong className="text-amber-800">
-                      {row.selector_input_chars !== null
-                        ? row.selector_input_chars.toLocaleString()
-                        : '—'}
-                    </strong>
+                  <div className="flex items-center justify-between text-[10px] text-slate-500">
+                    <span>
+                      Map {row.repo_map_chars.toLocaleString()} + Files {readOnlyChars.toLocaleString()}
+                    </span>
+                    <span>
+                      Code sent to osp-gen1:{' '}
+                      <strong className="font-mono text-amber-800">
+                        {row.selector_input_chars !== null
+                          ? `${row.selector_input_chars.toLocaleString()} ch`
+                          : '—'}
+                      </strong>
+                    </span>
                   </div>
                 </div>
 
-                {/* Files read */}
+                {/* Files opened */}
                 <div className="space-y-1">
                   <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     Files Opened ({row.files_read.length})
@@ -327,7 +333,7 @@ export function CaseComparator({
                   </div>
                 </div>
 
-                {/* Evidence Receipt or Abstention */}
+                {/* Quoted lines or Said 'Not found' */}
                 {row.receipts.length > 0 ? (
                   <div className="space-y-2">
                     {row.receipts.map((receipt) => {
@@ -360,16 +366,16 @@ export function CaseComparator({
                             {receipt.quoted_text}
                           </pre>
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-700">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                               {browserCheck?.valid ? (
                                 <>
                                   <ShieldCheck className="h-3.5 w-3.5" />
-                                  Verified in source
+                                  Exact quote verified
                                 </>
                               ) : (
                                 <>
                                   <XCircle className="h-3.5 w-3.5 text-rose-600" />
-                                  Mismatch
+                                  Quote mismatch
                                 </>
                               )}
                             </span>
@@ -378,7 +384,7 @@ export function CaseComparator({
                               onClick={() =>
                                 openReceiptInExplorer(receipt, armId, row.right_evidence)
                               }
-                              className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-indigo-700"
                             >
                               Show in File
                               <ExternalLink className="h-3 w-3" />
@@ -392,11 +398,11 @@ export function CaseComparator({
                   <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50/60 p-3 text-xs text-sky-900">
                     <MinusCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                     <div>
-                      <div className="font-semibold">Abstained (no lines cited)</div>
+                      <div className="font-semibold">Said &apos;Not found&apos; (no lines quoted)</div>
                       <p className="mt-0.5 text-[11px] text-sky-800">
                         {row.outcome === 'correct_abstention'
-                          ? 'Correctly withheld citation because no authoritative evidence exists in the repo.'
-                          : 'Abstained on an answerable task.'}
+                          ? "Correctly said 'Not found' because this feature does not exist in the codebase."
+                          : "Honest miss: returned 'Not found' even though the answer exists in the codebase."}
                       </p>
                     </div>
                   </div>
@@ -406,12 +412,12 @@ export function CaseComparator({
               <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 font-mono text-[10px] text-slate-500">
                 <span>
                   tokens:{' '}
-                  <strong className={row.selector_tokens !== null ? 'text-emerald-700' : 'text-slate-700'}>
-                    {row.selector_tokens !== null ? row.selector_tokens : 'null'}
+                  <strong className={row.selector_tokens !== null ? 'text-emerald-700' : 'text-slate-500'}>
+                    {row.selector_tokens !== null ? row.selector_tokens : '—'}
                   </strong>{' '}
                   · cost:{' '}
-                  <strong className={row.measured_cost !== null ? 'text-emerald-700' : 'text-slate-700'}>
-                    {row.measured_cost !== null ? `$${row.measured_cost.toFixed(6)}` : 'null'}
+                  <strong className={row.measured_cost !== null ? 'text-emerald-700' : 'text-slate-500'}>
+                    {row.measured_cost !== null ? `$${row.measured_cost.toFixed(6)}` : '—'}
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
@@ -421,7 +427,7 @@ export function CaseComparator({
                     <XCircle className="h-3 w-3 text-rose-600" />
                   )}
                   {row.provider_latency_ms !== null
-                    ? `${row.provider_latency_ms.toFixed(1)} ms prov`
+                    ? `${row.provider_latency_ms.toFixed(1)} ms API`
                     : `${row.end_to_end_ms.toFixed(2)} ms local`}
                 </span>
               </div>
