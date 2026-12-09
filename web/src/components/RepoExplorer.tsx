@@ -13,7 +13,6 @@ import {
   FILES_BY_PATH,
   GOLD_LABELS_DATA,
   GREP_PRESETS,
-  REPLAY_DATA,
   REPO_MAP_TEXT,
   SYNTHETIC_REPO_FILES,
   TASKS_DATA,
@@ -22,11 +21,12 @@ import {
   runInBrowserGrep,
   verifyCodePointSpan,
 } from '../data/benchmarkData';
-import type { GrepMatch, HighlightSpan, SyntheticRepoFile } from '../types';
+import type { GrepMatch, HighlightSpan, ReplayPayload, SyntheticRepoFile } from '../types';
 
 export const REPO_MAP_VIEW_ID = '__repo_map__';
 
 interface RepoExplorerProps {
+  data: ReplayPayload;
   selectedCaseId: string;
   activeView: string;
   activeSpan: HighlightSpan | null;
@@ -73,6 +73,7 @@ function splitLineWithCodePointHighlight(
 }
 
 export function RepoExplorer({
+  data,
   selectedCaseId,
   activeView,
   activeSpan,
@@ -112,12 +113,12 @@ export function RepoExplorer({
     activeView === REPO_MAP_VIEW_ID ? null : (FILES_BY_PATH[activeView] ?? null);
 
   const fileSpans = useMemo(
-    () => (activeFile ? getAllSpansForFile(activeFile.path) : []),
-    [activeFile],
+    () => (activeFile ? getAllSpansForFile(activeFile.path, data) : []),
+    [activeFile, data],
   );
 
   const activeCaseGold = GOLD_LABELS_DATA.labels[selectedCaseId];
-  const activeCaseRows = getRowsForCase(selectedCaseId);
+  const activeCaseRows = getRowsForCase(selectedCaseId, data);
   const citedPathsInCase = useMemo(() => {
     const set = new Set<string>();
     for (const row of Object.values(activeCaseRows)) {
@@ -405,7 +406,7 @@ export function RepoExplorer({
                           type="button"
                           onClick={() => {
                             onSelectView(file.path);
-                            const spans = getAllSpansForFile(file.path);
+                            const spans = getAllSpansForFile(file.path, data);
                             onSelectSpan(spans[0] ?? null);
                           }}
                           className={`flex w-full flex-col gap-0.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
@@ -468,7 +469,7 @@ export function RepoExplorer({
                     fixtures/repo_map.txt
                   </span>
                   <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-800">
-                    sha256: {REPLAY_DATA.fixture.repo_map_sha256.slice(0, 16)}…
+                    sha256: {data.fixture.repo_map_sha256.slice(0, 16)}…
                   </span>
                 </div>
                 <div className="font-mono text-[11px] text-slate-500">
@@ -493,7 +494,7 @@ export function RepoExplorer({
                           type="button"
                           onClick={() => {
                             onSelectView(trimmedPath);
-                            const spans = getAllSpansForFile(trimmedPath);
+                            const spans = getAllSpansForFile(trimmedPath, data);
                             onSelectSpan(spans[0] ?? null);
                           }}
                           className="font-bold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-900"

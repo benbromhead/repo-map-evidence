@@ -10,13 +10,19 @@ import {
 import {
   ARM_META,
   ARM_ORDER,
-  REPLAY_DATA,
+  LIVE_SPOTLIGHT_ITEMS,
   SPOTLIGHT_ITEMS,
   type SpotlightItem,
 } from '../data/benchmarkData';
-import type { ArmId } from '../types';
+import type { ArmId, ReplayPayload, ReportMode } from '../types';
 
-interface ArmComparisonSectionProps {
+interface ArmComparisonProps {
+  data: ReplayPayload;
+  reportMode: ReportMode;
+}
+
+interface SpotlightSectionProps {
+  reportMode: ReportMode;
   selectedCaseId: string;
   onSelectSpotlight: (item: SpotlightItem) => void;
 }
@@ -25,7 +31,8 @@ function formatPct(val: number): string {
   return `${Math.round(val * 100)}%`;
 }
 
-export function ArmComparisonSection() {
+export function ArmComparisonSection({ data, reportMode }: ArmComparisonProps) {
+  const isLive = reportMode === 'live';
   return (
     <section aria-label="Arm comparison and shared map integrity" className="space-y-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -42,11 +49,11 @@ export function ArmComparisonSection() {
         <span className="font-mono text-[11px] text-slate-500">
           Shared map invariant:{' '}
           <strong className="text-emerald-700">
-            {String(REPLAY_DATA.invariants.shared_map_checksum_identical_across_map_arms)}
+            {String(data.invariants.shared_map_checksum_identical_across_map_arms)}
           </strong>{' '}
           · No-map separate:{' '}
           <strong className="text-emerald-700">
-            {String(REPLAY_DATA.invariants.no_map_baseline_reported_separately)}
+            {String(data.invariants.no_map_baseline_reported_separately)}
           </strong>
         </span>
       </div>
@@ -54,13 +61,21 @@ export function ArmComparisonSection() {
       {/* 3 Arm Summary Cards */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {ARM_ORDER.map((armId: ArmId) => {
-          const summary = REPLAY_DATA.arm_summaries[armId];
+          const summary = data.arm_summaries[armId];
           const meta = ARM_META[armId];
           const okCount = summary.correct_evidence_count + summary.correct_abstention_count;
           const mapCharsTotal = summary.uses_repo_map
-            ? REPLAY_DATA.fixture.repo_map_chars * summary.n_cases
+            ? data.fixture.repo_map_chars * summary.n_cases
             : 0;
           const readOnlyChars = summary.total_downstream_context_chars - mapCharsTotal;
+          const tokStr =
+            summary.total_measured_tokens !== null
+              ? `${summary.total_measured_tokens.toLocaleString()} tok`
+              : 'null';
+          const costStr =
+            summary.total_measured_cost_usd !== null
+              ? `$${summary.total_measured_cost_usd.toFixed(6)}`
+              : 'null';
 
           return (
             <div
@@ -170,7 +185,14 @@ export function ArmComparisonSection() {
                           ? `${summary.total_selector_input_chars.toLocaleString()} ch`
                           : '—'}
                       </strong>{' '}
-                      · null · null
+                      ·{' '}
+                      <strong className={isLive && summary.total_measured_tokens !== null ? 'text-emerald-700' : ''}>
+                        {tokStr}
+                      </strong>{' '}
+                      ·{' '}
+                      <strong className={isLive && summary.total_measured_cost_usd !== null ? 'text-emerald-700' : ''}>
+                        {costStr}
+                      </strong>
                     </span>
                   </div>
                 </div>
@@ -203,17 +225,21 @@ export function ArmComparisonSection() {
 }
 
 export function SpotlightSection({
+  reportMode,
   selectedCaseId,
   onSelectSpotlight,
-}: ArmComparisonSectionProps) {
+}: SpotlightSectionProps) {
+  const items = reportMode === 'live' ? LIVE_SPOTLIGHT_ITEMS : SPOTLIGHT_ITEMS;
   return (
     <section aria-label="Spotlight findings where cheaper baselines win" className="space-y-2.5">
       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
         <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-        Spotlight Findings: Where Cheaper Baselines Win &amp; Selector Failure Mode
+        {reportMode === 'live'
+          ? 'Live osp-gen1 Findings: Wins, Abstention & Honest Failure Modes'
+          : 'Spotlight Findings: Where Cheaper Baselines Win & Selector Failure Mode'}
       </div>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        {SPOTLIGHT_ITEMS.map((item) => {
+        {items.map((item) => {
           const isSelected = selectedCaseId === item.caseId;
           const badgeStyle =
             item.tagStyle === 'emerald'

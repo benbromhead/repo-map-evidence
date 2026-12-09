@@ -1,4 +1,5 @@
 import replayJson from '../../../examples/fixture-replay.json';
+import liveReplayJson from '../../../examples/live_osp_gen1_report.json';
 import tasksJson from '../../../fixtures/tasks.json';
 import goldLabelsJson from '../../../fixtures/gold_labels.json';
 import selectorReplayJson from '../../../fixtures/selector_replay.json';
@@ -29,6 +30,8 @@ import type {
 } from '../types';
 
 export const REPLAY_DATA = replayJson as unknown as ReplayPayload;
+export const FIXTURE_REPLAY_DATA = REPLAY_DATA;
+export const LIVE_REPLAY_DATA = liveReplayJson as unknown as ReplayPayload;
 export const TASKS_DATA = tasksJson as unknown as TasksManifest;
 export const GOLD_LABELS_DATA = goldLabelsJson as unknown as GoldLabelsManifest;
 export const SELECTOR_REPLAY_DATA = selectorReplayJson as unknown as SelectorReplayManifest;
@@ -187,13 +190,13 @@ export const ARM_META: Record<
     id: 'map_plus_selector',
     label: 'map_plus_selector',
     shortLabel: 'Map + Selector',
-    subtitle: 'Identical repo_map.txt + synthetic selector replay',
+    subtitle: 'Identical repo_map.txt + evidence selector',
     usesMap: true,
     accentColor: '#4f46e5',
     badgeClasses: 'bg-indigo-50 text-indigo-900 border-indigo-200',
     borderClasses: 'border-indigo-300',
     description:
-      'Uses identical repo_map.txt checksum. Narrows downstream context from 25,743 to 16,042 chars while consuming 10,299 selector input chars. Abstains cleanly on USDC, but falls for legacy_fees.py decoy on case_04.',
+      'Uses identical repo_map.txt checksum. Narrows downstream context while tracking selector input characters and live billing separately.',
   },
 };
 
@@ -248,6 +251,45 @@ export const SPOTLIGHT_ITEMS: SpotlightItem[] = [
   },
 ];
 
+export const LIVE_SPOTLIGHT_ITEMS: SpotlightItem[] = [
+  {
+    id: 'live-spot-case-03',
+    caseId: 'case_03_eur_settlement_cutoff',
+    arm: 'map_plus_selector',
+    tag: 'LIVE SELECTOR WIN (EUR v2)',
+    tagStyle: 'emerald',
+    title: 'case_03_eur_settlement_cutoff: osp-gen1 beats grep on v2 implementation',
+    summary:
+      'grep_selective_read cites docs/changelog.md (wrong_evidence). Live osp-gen1 localizes exact "16:00 UTC" on settlement.py L30 while trimming downstream context from 4,374 to 2,583 chars.',
+    metricHighlight: 'settlement.py L30 · 494 tok · $0.000015',
+    targetFile: 'packages/ledger_engine/settlement.py',
+  },
+  {
+    id: 'live-spot-case-04',
+    caseId: 'case_04_enterprise_fee_override',
+    arm: 'map_plus_selector',
+    tag: 'HONEST LIVE MISS (EMPTY STATUS)',
+    tagStyle: 'rose',
+    title: 'case_04_enterprise_fee_override: Map+Read wins; osp-gen1 returns status="empty"',
+    summary:
+      'Because v2 removed legacy enterprise overrides, live osp-gen1 reports status="empty" (false_abstention). Deterministic map_selective_read and grep cite ACTIVE_ENTERPRISE_RULE directly.',
+    metricHighlight: 'osp-gen1: false_abstention · Map+Read: correct',
+    targetFile: 'packages/billing_core/fees.py',
+  },
+  {
+    id: 'live-spot-case-06',
+    caseId: 'case_06_absent_usdc_rail',
+    arm: 'map_plus_selector',
+    tag: 'CLEAN ABSTENTION VS MAP+READ',
+    tagStyle: 'amber',
+    title: 'case_06_absent_usdc_rail: Grep & osp-gen1 abstain; Map+Read misfires',
+    summary:
+      'USDC stablecoin rail does not exist. map_selective_read falsely cites settlement.py; grep (630 chars) and live osp-gen1 (636 tok, $0.000019) both abstain cleanly.',
+    metricHighlight: 'osp-gen1 & Grep: Abstain ✓ · Map+Read: wrong',
+    targetFile: 'packages/ledger_engine/settlement.py',
+  },
+];
+
 export const CASE_SHORT_LABELS: Record<string, string> = {
   case_01_unique_symbol: 'C1: Unique Symbol',
   case_02_duplicated_retry_policy: 'C2: Dup RetryPolicy',
@@ -257,14 +299,21 @@ export const CASE_SHORT_LABELS: Record<string, string> = {
   case_06_absent_usdc_rail: 'C6: Absent USDC',
 };
 
-export function getRow(caseId: string, arm: ArmId): MetricRow | undefined {
-  return REPLAY_DATA.rows.find((r) => r.case_id === caseId && r.arm === arm);
+export function getRow(
+  caseId: string,
+  arm: ArmId,
+  data: ReplayPayload = REPLAY_DATA,
+): MetricRow | undefined {
+  return data.rows.find((r) => r.case_id === caseId && r.arm === arm);
 }
 
-export function getRowsForCase(caseId: string): Record<ArmId, MetricRow> {
+export function getRowsForCase(
+  caseId: string,
+  data: ReplayPayload = REPLAY_DATA,
+): Record<ArmId, MetricRow> {
   const result = {} as Record<ArmId, MetricRow>;
   for (const arm of ARM_ORDER) {
-    const row = getRow(caseId, arm);
+    const row = getRow(caseId, arm, data);
     if (row) {
       result[arm] = row;
     }
@@ -272,14 +321,17 @@ export function getRowsForCase(caseId: string): Record<ArmId, MetricRow> {
   return result;
 }
 
-export function getAllSpansForFile(path: string): HighlightSpan[] {
+export function getAllSpansForFile(
+  path: string,
+  data: ReplayPayload = REPLAY_DATA,
+): HighlightSpan[] {
   const file = FILES_BY_PATH[path];
   if (!file) return [];
 
   const spans: HighlightSpan[] = [];
   const seenKey = new Set<string>();
 
-  for (const row of REPLAY_DATA.rows) {
+  for (const row of data.rows) {
     for (const r of row.receipts) {
       if (r.path !== path) continue;
       const key = `receipt:${row.case_id}:${row.arm}:${r.start}:${r.end}`;

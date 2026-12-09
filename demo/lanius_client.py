@@ -12,7 +12,7 @@ import os
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .models import SourceFile
@@ -21,6 +21,8 @@ DEFAULT_API_BASE = "https://api.lanius.ai"
 DEFAULT_MODEL = "osp-gen1"
 DEFAULT_MAX_CALLS = 6
 DEFAULT_TIMEOUT_SECONDS = 30.0
+VALID_ABSTAIN_STATUSES = frozenset({"empty", "insufficient"})
+VALID_ANSWER_STATUSES = frozenset({"answered", "partial"})
 
 
 class LiveConfigError(RuntimeError):
@@ -51,6 +53,14 @@ class ExtractResponse:
     input_tokens: int | None
     measured_cost_usd: float | None
     billing_status: str | None
+    evidence_spans: list[dict[str, Any]] = field(default_factory=list)
+
+
+def redact_secret(text: str, secret: str) -> str:
+    """Ensure the API key never appears in error messages or logs."""
+    if not secret:
+        return text
+    return text.replace(secret, "[REDACTED]")
 
 
 class LaniusExtractClient:
@@ -136,18 +146,27 @@ class LaniusExtractClient:
                 elapsed_ms = (time.perf_counter() - started) * 1000.0
                 parsed = json.loads(raw)
         except urllib.error.HTTPError as exc:
-            detail = _safe_error_detail(exc)
+            detail = _safe_error_detail(exc, self._api_key)
             raise LiveAPIError(f"Lanius API HTTP {exc.code}: {detail}") from None
         except urllib.error.URLError as exc:
-            raise LiveAPIError(f"Lanius API network error: {exc.reason}") from None
+            raise LiveAPIError(
+                f"Lanius API network error: {redact_secret(str(exc.reason), self._api_key)}"
+            ) from None
         except (TimeoutError, json.JSONDecodeError) as exc:
             raise LiveAPIError(f"Lanius API response error: {type(exc).__name__}") from None
+
+        if not isinstance(parsed, dict) or "status" not in parsed:
+            raise LiveAPIError("Lanius API returned malformed response without 'status' field")
+
+        status = str(parsed["status"])
+        if status not in VALID_ABSTAIN_STATUSES and status not in VALID_ANSWER_STATUSES:
+            raise LiveAPIError(f"Unexpected Lanius response status: {status!r}")
 
         diagnostics = parsed.get("diagnostics") or {}
         billing = parsed.get("billing") or {}
 
         input_tokens = billing.get("input_tokens")
-        if not isinstance(input_tokens, int):
+        if not isinstance(input_tokens, int) or isinstance(input_tokens, bool):
             input_tokens = None
 
         amount_nano = billing.get("amount_nano_usd")
@@ -161,27 +180,29 @@ class LaniusExtractClient:
         else:
             provider_latency = float(provider_latency)
 
-        spans = parsed.get("spans") or []
-        if not spans and parsed.get("evidence"):
-            spans = parsed["evidence"]
+        raw_spans = parsed.get("spans")
+        spans = list(raw_spans) if isinstance(raw_spans, list) else []
+        raw_evidence = parsed.get("evidence")
+        evidence_spans = list(raw_evidence) if isinstance(raw_evidence, list) else []
 
         return ExtractResponse(
             request_id=parsed.get("request_id"),
             model=parsed.get("model", self.model),
             lane=parsed.get("lane"),
-            status=str(parsed.get("status", "empty")),
+            status=status,
             uncertain=bool(parsed.get("uncertain", False)),
             confidence=parsed.get("confidence"),
-            spans=list(spans),
+            spans=spans,
             provider_latency_ms=provider_latency,
             network_roundtrip_ms=elapsed_ms,
             input_tokens=input_tokens,
             measured_cost_usd=measured_cost_usd,
             billing_status=billing.get("status"),
+            evidence_spans=evidence_spans,
         )
 
 
-def _safe_error_detail(exc: urllib.error.HTTPError) -> str:
+def _safe_error_detail(exc: urllib.error.HTTPError, secret: str = "") -> str:
     """Extract Lanius error envelope fields safely without leaking credentials."""
     try:
         body = exc.read().decode("utf-8", errors="replace")
@@ -190,6 +211,7 @@ def _safe_error_detail(exc: urllib.error.HTTPError) -> str:
         req_id = data.get("request_id", "unknown")
         code = err.get("code", "http_error")
         msg = err.get("message", "request failed")
-        return f"code={code} request_id={req_id} message={msg}"
+        return redact_secret(f"code={code} request_id={req_id} message={msg}", secret)
     except Exception:
-        return exc.reason if hasattr(exc, "reason") else "request failed"
+        fallback = str(exc.reason) if hasattr(exc, "reason") else "request failed"
+        return redact_secret(fallback, secret)

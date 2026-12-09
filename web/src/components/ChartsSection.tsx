@@ -14,13 +14,14 @@ import {
   ARM_META,
   ARM_ORDER,
   CASE_SHORT_LABELS,
-  REPLAY_DATA,
   TASKS_DATA,
   getRow,
 } from '../data/benchmarkData';
-import type { ArmId, OutcomeType } from '../types';
+import type { ArmId, OutcomeType, ReplayPayload, ReportMode } from '../types';
 
 interface ChartsSectionProps {
+  data: ReplayPayload;
+  reportMode: ReportMode;
   selectedCaseId: string;
   selectedArm: ArmId;
   onSelectCaseAndArm: (caseId: string, arm: ArmId) => void;
@@ -50,6 +51,13 @@ function outcomeBadge(outcome: OutcomeType) {
       icon: <MinusCircle className="h-3.5 w-3.5 text-sky-600" />,
     };
   }
+  if (outcome === 'false_abstention') {
+    return {
+      label: 'False Abst.',
+      classes: 'bg-amber-50 text-amber-900 border-amber-300',
+      icon: <MinusCircle className="h-3.5 w-3.5 text-amber-600" />,
+    };
+  }
   return {
     label: 'Wrong (Valid)',
     classes: 'bg-rose-50 text-rose-800 border-rose-200',
@@ -58,16 +66,20 @@ function outcomeBadge(outcome: OutcomeType) {
 }
 
 export function ChartsSection({
+  data,
+  reportMode,
   selectedCaseId,
   selectedArm,
   onSelectCaseAndArm,
 }: ChartsSectionProps) {
   const [footprintScope, setFootprintScope] = useState<'aggregate' | 'selected_case'>('aggregate');
+  const selSummary = data.arm_summaries.map_plus_selector;
+  const mapSummary = data.arm_summaries.map_selective_read;
 
   const footprintData: FootprintDatum[] = ARM_ORDER.map((armId) => {
     if (footprintScope === 'aggregate') {
-      const s = REPLAY_DATA.arm_summaries[armId];
-      const repoMapChars = s.uses_repo_map ? REPLAY_DATA.fixture.repo_map_chars * s.n_cases : 0;
+      const s = data.arm_summaries[armId];
+      const repoMapChars = s.uses_repo_map ? data.fixture.repo_map_chars * s.n_cases : 0;
       const downstreamReadChars = Math.max(0, s.total_downstream_context_chars - repoMapChars);
       return {
         armLabel: ARM_META[armId].shortLabel,
@@ -79,7 +91,7 @@ export function ChartsSection({
       };
     }
 
-    const row = getRow(selectedCaseId, armId);
+    const row = getRow(selectedCaseId, armId, data);
     const repoMapChars = row?.repo_map_chars ?? 0;
     const downstreamTotal = row?.downstream_context_chars ?? 0;
     const downstreamReadChars = Math.max(0, downstreamTotal - repoMapChars);
@@ -94,9 +106,9 @@ export function ChartsSection({
   });
 
   const readsData = TASKS_DATA.cases.map((c, idx) => {
-    const g = getRow(c.case_id, 'grep_selective_read');
-    const m = getRow(c.case_id, 'map_selective_read');
-    const s = getRow(c.case_id, 'map_plus_selector');
+    const g = getRow(c.case_id, 'grep_selective_read', data);
+    const m = getRow(c.case_id, 'map_selective_read', data);
+    const s = getRow(c.case_id, 'map_plus_selector', data);
     return {
       caseKey: `C${idx + 1}`,
       caseId: c.case_id,
@@ -236,9 +248,25 @@ export function ChartsSection({
             <span>
               <strong>Accounting note:</strong> In{' '}
               <code className="font-mono text-slate-800">map_plus_selector</code>, downstream
-              context shrinks from 25,743 to 16,042 chars (15,444 map + 598 verified span chars),
-              while the selector itself reads 10,299 input chars. Live provider tokens &amp; USD
-              cost remain <code className="font-mono text-slate-800">null</code>.
+              context shrinks from {mapSummary.total_downstream_context_chars.toLocaleString()} to{' '}
+              {selSummary.total_downstream_context_chars.toLocaleString()} chars, while the
+              selector reads {selSummary.total_selector_input_chars?.toLocaleString() ?? '0'} input
+              chars.{' '}
+              {reportMode === 'live' && selSummary.total_measured_tokens !== null ? (
+                <>
+                  Measured live usage:{' '}
+                  <code className="font-mono text-emerald-800">
+                    {selSummary.total_measured_tokens.toLocaleString()} tokens ($
+                    {selSummary.total_measured_cost_usd?.toFixed(6)})
+                  </code>
+                  .
+                </>
+              ) : (
+                <>
+                  Live provider tokens &amp; USD cost remain{' '}
+                  <code className="font-mono text-slate-800">null</code>.
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -350,7 +378,7 @@ export function ChartsSection({
                           </span>
                         </td>
                         {ARM_ORDER.map((armId) => {
-                          const row = getRow(c.case_id, armId);
+                          const row = getRow(c.case_id, armId, data);
                           if (!row) return <td key={armId} />;
                           const badge = outcomeBadge(row.outcome);
                           const isCellSelected = isRowSelected && selectedArm === armId;

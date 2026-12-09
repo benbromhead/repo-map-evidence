@@ -12,11 +12,16 @@ import math
 import json
 import re
 import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .lanius_client import LaniusExtractClient
+from .lanius_client import (
+    LaniusExtractClient,
+    VALID_ABSTAIN_STATUSES,
+    VALID_ANSWER_STATUSES,
+)
 from .models import EvidenceReceipt, MetricRow, SourceFile
 from .receipt import build_and_verify_receipt, grade_case_result, sha256_text
 
@@ -555,6 +560,48 @@ def run_map_selective_read(
     )
 
 
+def _verify_live_spans(
+    raw_spans: list[dict[str, Any]],
+    source_map: dict[str, SourceFile],
+    bundle: FixtureBundle,
+    api_status: str,
+) -> list[EvidenceReceipt]:
+    verified: list[EvidenceReceipt] = []
+    for sp in raw_spans:
+        sid = str(sp.get("source_id", ""))
+        src = source_map.get(sid) or bundle.sources.get(sid)
+        if src is None:
+            verified.append(
+                EvidenceReceipt(
+                    source_id=sid,
+                    repo=bundle.repo,
+                    commit=bundle.commit,
+                    path=sid,
+                    submitted_text_sha256="",
+                    start=sp.get("start", -1),
+                    end=sp.get("end", -1),
+                    start_line=None,
+                    end_line=None,
+                    quoted_text=str(sp.get("text", "")),
+                    status=api_status,
+                    valid_span=False,
+                    validation_error=f"Unknown source_id returned by API: {sid}",
+                )
+            )
+        else:
+            verified.append(
+                build_and_verify_receipt(
+                    source=src,
+                    start=sp.get("start", -1),
+                    end=sp.get("end", -1),
+                    quoted_text=str(sp.get("text", "")),
+                    status=api_status,
+                    expected_commit=bundle.commit,
+                )
+            )
+    return verified
+
+
 def run_map_plus_selector(
     bundle: FixtureBundle,
     case: dict[str, Any],
@@ -575,12 +622,15 @@ def run_map_plus_selector(
     selector_input_chars = sum(len(src.text) for src in candidates)
 
     receipts: list[EvidenceReceipt] = []
+    evidence_receipts: list[EvidenceReceipt] = []
     abstained = False
     selector_tokens: int | None = None
     measured_cost: float | None = None
     provider_latency_ms: float | None = None
     model_name: str | None = None
     version_name: str | None = None
+    api_status: str | None = None
+    diagnostics_note: str | None = None
     error_message: str | None = None
     had_error = False
 
@@ -589,11 +639,18 @@ def run_map_plus_selector(
         model_name = replay.get("model", "synthetic-fixture-replay")
         version_name = replay.get("version", "fixture-v1")
         entry = replay["cases"][case["case_id"]]
-        status = entry["status"]
-        raw_spans = entry.get("spans", [])
-        if status in {"empty", "insufficient"} and not raw_spans:
+        status = str(entry["status"])
+        api_status = status
+        raw_spans = list(entry.get("spans", []))
+        raw_evidence = list(entry.get("evidence", []))
+        if status in VALID_ABSTAIN_STATUSES:
             abstained = True
-        else:
+            if raw_spans or raw_evidence:
+                diagnostics_note = (
+                    f"Replay status={status!r} treated as abstained "
+                    f"(discarded {len(raw_spans)} trailing span(s), {len(raw_evidence)} evidence span(s))"
+                )
+        elif status in VALID_ANSWER_STATUSES and raw_spans:
             for sp in raw_spans:
                 src = bundle.sources[sp["source_id"]]
                 receipts.append(
@@ -606,6 +663,21 @@ def run_map_plus_selector(
                         expected_commit=bundle.commit,
                     )
                 )
+            for sp in raw_evidence:
+                src = bundle.sources[sp["source_id"]]
+                evidence_receipts.append(
+                    build_and_verify_receipt(
+                        source=src,
+                        start=sp["start"],
+                        end=sp["end"],
+                        quoted_text=sp["text"],
+                        status=status,
+                        expected_commit=bundle.commit,
+                    )
+                )
+        else:
+            had_error = True
+            error_message = f"Malformed fixture replay status={status!r} spans={len(raw_spans)}"
     elif mode == "live":
         if live_client is None:
             raise RuntimeError("live_client is required in --mode live")
@@ -613,49 +685,33 @@ def run_map_plus_selector(
             resp = live_client.extract(
                 question=question,
                 sources=candidates,
-                idempotency_key=f"repomap-{bundle.fixture_id}-{case['case_id']}",
+                idempotency_key=f"repomap-{bundle.fixture_id}-{case['case_id']}-{uuid.uuid4().hex[:12]}",
             )
             model_name = resp.model
             version_name = resp.lane
+            api_status = resp.status
             selector_tokens = resp.input_tokens
             measured_cost = resp.measured_cost_usd
             provider_latency_ms = resp.provider_latency_ms
-            if resp.status in {"empty", "insufficient"} and not resp.spans:
+            source_map = {s.source_id: s for s in candidates}
+
+            if resp.status in VALID_ABSTAIN_STATUSES:
                 abstained = True
+                if resp.spans or resp.evidence_spans:
+                    diagnostics_note = (
+                        f"API status={resp.status!r} treated as abstained "
+                        f"(discarded {len(resp.spans)} trailing span(s), {len(resp.evidence_spans)} evidence span(s))"
+                    )
+            elif resp.status in VALID_ANSWER_STATUSES and resp.spans:
+                receipts = _verify_live_spans(resp.spans, source_map, bundle, resp.status)
+                evidence_receipts = _verify_live_spans(
+                    resp.evidence_spans, source_map, bundle, resp.status
+                )
             else:
-                source_map = {s.source_id: s for s in candidates}
-                for sp in resp.spans:
-                    sid = sp.get("source_id", "")
-                    src = source_map.get(sid) or bundle.sources.get(sid)
-                    if src is None:
-                        receipts.append(
-                            EvidenceReceipt(
-                                source_id=sid,
-                                repo=bundle.repo,
-                                commit=bundle.commit,
-                                path=sid,
-                                submitted_text_sha256="",
-                                start=sp.get("start", -1),
-                                end=sp.get("end", -1),
-                                start_line=None,
-                                end_line=None,
-                                quoted_text=str(sp.get("text", "")),
-                                status=resp.status,
-                                valid_span=False,
-                                validation_error=f"Unknown source_id returned by API: {sid}",
-                            )
-                        )
-                    else:
-                        receipts.append(
-                            build_and_verify_receipt(
-                                source=src,
-                                start=sp.get("start", -1),
-                                end=sp.get("end", -1),
-                                quoted_text=str(sp.get("text", "")),
-                                status=resp.status,
-                                expected_commit=bundle.commit,
-                            )
-                        )
+                had_error = True
+                error_message = (
+                    f"Lanius API returned inconsistent status={resp.status!r} with {len(resp.spans)} spans"
+                )
         except Exception as exc:
             had_error = True
             error_message = str(exc)
@@ -672,6 +728,7 @@ def run_map_plus_selector(
         abstained=abstained,
         gold_label=gold_label,
         error=had_error,
+        evidence_receipts=evidence_receipts,
     )
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
@@ -700,5 +757,8 @@ def run_map_plus_selector(
         downstream_context_chars=downstream_chars,
         selector_input_chars=selector_input_chars,
         receipts=receipts,
+        evidence_receipts=evidence_receipts,
+        api_status=api_status,
+        diagnostics_note=diagnostics_note,
         error_message=error_message,
     )

@@ -19,9 +19,11 @@ import {
   getRowsForCase,
   verifyCodePointSpan,
 } from '../data/benchmarkData';
-import type { ArmId, EvidenceReceipt, HighlightSpan, OutcomeType } from '../types';
+import type { ArmId, EvidenceReceipt, HighlightSpan, OutcomeType, ReplayPayload, ReportMode } from '../types';
 
 interface CaseComparatorProps {
+  data: ReplayPayload;
+  reportMode: ReportMode;
   selectedCaseId: string;
   selectedArm: ArmId;
   onSelectCase: (caseId: string) => void;
@@ -54,6 +56,8 @@ function outcomeStyle(outcome: OutcomeType): { label: string; classes: string } 
 }
 
 export function CaseComparator({
+  data,
+  reportMode,
   selectedCaseId,
   selectedArm,
   onSelectCase,
@@ -63,8 +67,9 @@ export function CaseComparator({
   if (!activeCase) return null;
 
   const gold = GOLD_LABELS_DATA.labels[activeCase.case_id];
-  const selectorCase = SELECTOR_REPLAY_DATA.cases[activeCase.case_id];
-  const rowsByArm = getRowsForCase(activeCase.case_id);
+  const selectorCase =
+    reportMode === 'fixture' ? SELECTOR_REPLAY_DATA.cases[activeCase.case_id] : undefined;
+  const rowsByArm = getRowsForCase(activeCase.case_id, data);
 
   function openReceiptInExplorer(
     receipt: EvidenceReceipt,
@@ -397,8 +402,14 @@ export function CaseComparator({
 
               <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 font-mono text-[10px] text-slate-500">
                 <span>
-                  tokens: <strong className="text-slate-700">null</strong> · cost:{' '}
-                  <strong className="text-slate-700">null</strong>
+                  tokens:{' '}
+                  <strong className={row.selector_tokens !== null ? 'text-emerald-700' : 'text-slate-700'}>
+                    {row.selector_tokens !== null ? row.selector_tokens : 'null'}
+                  </strong>{' '}
+                  · cost:{' '}
+                  <strong className={row.measured_cost !== null ? 'text-emerald-700' : 'text-slate-700'}>
+                    {row.measured_cost !== null ? `$${row.measured_cost.toFixed(6)}` : 'null'}
+                  </strong>
                 </span>
                 <span className="inline-flex items-center gap-1">
                   {row.outcome === 'correct_evidence' || row.outcome === 'correct_abstention' ? (
@@ -406,7 +417,9 @@ export function CaseComparator({
                   ) : (
                     <XCircle className="h-3 w-3 text-rose-600" />
                   )}
-                  {row.end_to_end_ms.toFixed(2)} ms local
+                  {row.provider_latency_ms !== null
+                    ? `${row.provider_latency_ms.toFixed(1)} ms prov`
+                    : `${row.end_to_end_ms.toFixed(2)} ms local`}
                 </span>
               </div>
             </div>

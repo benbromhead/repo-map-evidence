@@ -137,3 +137,55 @@ def test_grading_separates_valid_slice_right_evidence_and_abstention() -> None:
     assert outcome5 == "wrong_evidence_valid_span"
     assert valid_span5 is True
     assert right_ev5 is False
+
+
+def test_implementation_lines_pass_while_partial_retry_wrong_lines_and_decoys_fail() -> None:
+    bundle, gold_labels = load_fixture_bundle()
+    settlement = bundle.sources["packages/ledger_engine/settlement.py"]
+    retry = bundle.sources["packages/ledger_engine/retry.py"]
+
+    # Case 03: implementation line L30 ("16:00 UTC") passes
+    c3_start = settlement.text.index('cutoff_utc="16:00 UTC"') + len('cutoff_utc="')
+    c3_rc = build_and_verify_receipt(settlement, c3_start, c3_start + len("16:00 UTC"), "16:00 UTC")
+    assert (c3_rc.start_line, c3_rc.end_line) == (30, 30)
+    assert grade_case_result([c3_rc], abstained=False, gold_label=gold_labels["case_03_eur_settlement_cutoff"]) == (
+        "correct_evidence",
+        True,
+        True,
+    )
+
+    # Case 03 wrong branch (JPY L37 "12:00 UTC") MUST fail
+    jpy_start = settlement.text.index('cutoff_utc="12:00 UTC"') + len('cutoff_utc="')
+    jpy_rc = build_and_verify_receipt(settlement, jpy_start, jpy_start + len("12:00 UTC"), "12:00 UTC")
+    assert grade_case_result([jpy_rc], abstained=False, gold_label=gold_labels["case_03_eur_settlement_cutoff"]) == (
+        "wrong_evidence_valid_span",
+        True,
+        False,
+    )
+
+    # Case 05: implementation line L39 ("BOJ-NEXT ... Tokyo+UTC ...") passes
+    c5_q = 'BOJ-NEXT (roll forward to next joint Tokyo+UTC clearing business day)"'
+    c5_start = settlement.text.index(c5_q)
+    c5_rc = build_and_verify_receipt(settlement, c5_start, c5_start + len(c5_q), c5_q)
+    assert (c5_rc.start_line, c5_rc.end_line) == (39, 39)
+    assert grade_case_result([c5_rc], abstained=False, gold_label=gold_labels["case_05_jpy_holiday_unicode"]) == (
+        "correct_evidence",
+        True,
+        True,
+    )
+
+    # Case 02: partial spans missing max_attempts MUST remain a miss
+    p1_q = "max_backoff_seconds: int = 45"
+    p2_q = 'on_exhausted: str = "route_to_ledger_dead_letter_queue_and_freeze_batch"'
+    p1 = build_and_verify_receipt(retry, retry.text.index(p1_q), retry.text.index(p1_q) + len(p1_q), p1_q)
+    p2 = build_and_verify_receipt(retry, retry.text.index(p2_q), retry.text.index(p2_q) + len(p2_q), p2_q)
+    assert grade_case_result(
+        [p1, p2], abstained=False, gold_label=gold_labels["case_02_duplicated_retry_policy"]
+    ) == ("wrong_evidence_valid_span", True, False)
+
+    # Case 01: abstention MUST remain false_abstention
+    assert grade_case_result([], abstained=True, gold_label=gold_labels["case_01_unique_symbol"]) == (
+        "false_abstention",
+        None,
+        False,
+    )

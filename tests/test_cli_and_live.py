@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import pytest
 
-from demo.baselines import load_fixture_bundle
+from demo.baselines import load_fixture_bundle, run_map_plus_selector
 from demo.lanius_client import (
     LaniusExtractClient,
     LiveAPIError,
@@ -172,3 +172,157 @@ def test_lanius_client_verified_contract_and_error_redaction() -> None:
 
     with pytest.raises(LiveConfigError):
         LaniusExtractClient(api_key="   ")
+
+
+def test_live_return_evidence_and_empty_with_trailing_span_and_errors() -> None:
+    bundle, gold = load_fixture_bundle()
+    case_03 = next(c for c in bundle.cases if c["case_id"] == "case_03_eur_settlement_cutoff")
+    case_06 = next(c for c in bundle.cases if c["case_id"] == "case_06_absent_usdc_rail")
+    settlement_src = bundle.sources["packages/ledger_engine/settlement.py"]
+
+    captured_bodies: list[dict[str, object]] = []
+
+    class _FakeResp:
+        def __init__(self, body: bytes) -> None:
+            self._body = body
+
+        def __enter__(self) -> _FakeResp:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return self._body
+
+    # 1. Answered response with tight span ("16:00 UTC" L30) + surrounding evidence span
+    q_val = "16:00 UTC"
+    s_val = settlement_src.text.index('cutoff_utc="16:00 UTC"') + len('cutoff_utc="')
+    ev_text = '            currency="EUR",\n            cutoff_utc="16:00 UTC",'
+    ev_s = settlement_src.text.index(ev_text)
+    ok_payload = json.dumps(
+        {
+            "request_id": "req_c03",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "answered",
+            "uncertain": False,
+            "confidence": 0.96,
+            "spans": [
+                {
+                    "source_id": settlement_src.source_id,
+                    "start": s_val,
+                    "end": s_val + len(q_val),
+                    "text": q_val,
+                }
+            ],
+            "evidence": [
+                {
+                    "source_id": settlement_src.source_id,
+                    "start": ev_s,
+                    "end": ev_s + len(ev_text),
+                    "text": ev_text,
+                }
+            ],
+            "diagnostics": {"latency_ms": 51.0},
+            "billing": {"input_tokens": 480, "amount_nano_usd": 14400, "status": "settled"},
+        }
+    ).encode("utf-8")
+
+    def _capture_urlopen(body: bytes):
+        def _inner(req: object, timeout: float = 30.0) -> _FakeResp:
+            captured_bodies.append(json.loads(req.data.decode("utf-8")))  # type: ignore[attr-defined]
+            return _FakeResp(body)
+
+        return _inner
+
+    client = LaniusExtractClient(api_key="sk-test-rm-key", max_calls=5)
+    with patch("urllib.request.urlopen", side_effect=_capture_urlopen(ok_payload)):
+        row_ok = run_map_plus_selector(
+            bundle=bundle,
+            case=case_03,
+            gold_label=gold["case_03_eur_settlement_cutoff"],
+            mode="live",
+            live_client=client,
+        )
+    assert captured_bodies[0]["return_evidence"] is True
+    assert row_ok.outcome == "correct_evidence"
+    assert row_ok.valid_span is True
+    assert row_ok.right_evidence is True
+    assert len(row_ok.receipts) == 1
+    assert len(row_ok.evidence_receipts) == 1
+    assert row_ok.evidence_receipts[0].valid_span is True
+
+    # 2. status='empty' with trailing span attached MUST cleanly abstain (not error!)
+    empty_trailing = json.dumps(
+        {
+            "request_id": "req_empty_span",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "empty",
+            "uncertain": True,
+            "confidence": 0.1,
+            "spans": [
+                {
+                    "source_id": settlement_src.source_id,
+                    "start": s_val,
+                    "end": s_val + len(q_val),
+                    "text": q_val,
+                }
+            ],
+            "evidence": [],
+            "diagnostics": {"latency_ms": 40.0},
+            "billing": {"input_tokens": 300, "amount_nano_usd": 9000, "status": "settled"},
+        }
+    ).encode("utf-8")
+    with patch("urllib.request.urlopen", side_effect=_capture_urlopen(empty_trailing)):
+        row_abst = run_map_plus_selector(
+            bundle=bundle,
+            case=case_06,
+            gold_label=gold["case_06_absent_usdc_rail"],
+            mode="live",
+            live_client=client,
+        )
+    assert row_abst.outcome == "correct_abstention"
+    assert row_abst.abstained is True
+    assert row_abst.receipts == []
+    assert row_abst.api_status == "empty"
+    assert row_abst.diagnostics_note is not None
+    assert "empty" in row_abst.diagnostics_note
+
+    # 3. status='answered' with 0 spans MUST surface as error, NOT abstention
+    bad_answered = json.dumps(
+        {
+            "request_id": "req_zero",
+            "model": "osp-gen1",
+            "lane": "short",
+            "status": "answered",
+            "spans": [],
+        }
+    ).encode("utf-8")
+    with patch("urllib.request.urlopen", side_effect=_capture_urlopen(bad_answered)):
+        row_err = run_map_plus_selector(
+            bundle=bundle,
+            case=case_06,
+            gold_label=gold["case_06_absent_usdc_rail"],
+            mode="live",
+            live_client=client,
+        )
+    assert row_err.outcome == "error"
+    assert row_err.abstained is False
+    assert row_err.error_message is not None
+
+    # 4. Explicit status='error' MUST raise/surface as error, NOT abstention
+    explicit_err = json.dumps(
+        {"request_id": "req_err", "model": "osp-gen1", "status": "error", "spans": []}
+    ).encode("utf-8")
+    with patch("urllib.request.urlopen", side_effect=_capture_urlopen(explicit_err)):
+        row_api_err = run_map_plus_selector(
+            bundle=bundle,
+            case=case_06,
+            gold_label=gold["case_06_absent_usdc_rail"],
+            mode="live",
+            live_client=client,
+        )
+    assert row_api_err.outcome == "error"
+    assert row_api_err.abstained is False

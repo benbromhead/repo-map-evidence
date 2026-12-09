@@ -1,5 +1,7 @@
 export type ArmId = 'grep_selective_read' | 'map_selective_read' | 'map_plus_selector';
 
+export type ReportMode = 'live' | 'fixture';
+
 export type OutcomeType =
   | 'correct_evidence'
   | 'correct_abstention'
@@ -50,6 +52,9 @@ export interface MetricRow {
   downstream_context_chars: number;
   selector_input_chars: number | null;
   receipts: EvidenceReceipt[];
+  evidence_receipts?: EvidenceReceipt[];
+  api_status?: string | null;
+  diagnostics_note?: string | null;
   error_message: string | null;
 }
 
@@ -148,6 +153,7 @@ export interface AcceptedEvidence {
   start_line: number;
   end_line: number;
   must_contain: string[];
+  core_values?: string[];
 }
 
 export interface GoldLabel {
